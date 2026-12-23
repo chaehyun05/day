@@ -1,118 +1,128 @@
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id);
-  const ROWS = 18;                      // 할 일 줄 수
+  const ROWS = 18;
   const HOURS = [6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,0,1,2,3,4,5];
   const DOW = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
-  const COLORS = ['#f6c8b8','#bcd8f0','#c9e4c5','#f3e1a6','#d9c9ef','#f5c6dc','#bfe3e0','#f2d0a9','#d6d6d6','#c7d3b0'];
+  const DOW_KO = ['일','월','화','수','목','금','토'];
+  const COLORS = ['#f6c8b8','#bcd8f0','#c9e4c5','#f3e1a6','#d9c9ef','#f5c6dc','#bfe3e0','#f2d0a9','#d6d6d6','#c7d3b0','#f0b9a0','#a9cbe8'];
   const STATES = ['', 'doing', 'done', 'later'];
-  const STATE_MARK = { '': '', doing: '▶', done: '✔', later: '>' };
+  const MARK = { '': '', doing: '▶', done: '✔', later: '>' };
+  const FONTS = {
+    gaegu: ['개구 (기본)', "'Gaegu', cursive"],
+    gamja: ['감자꽃', "'Gamja Flower', cursive"],
+    poor: ['푸어스토리', "'Poor Story', cursive"],
+    melody: ['하이멜로디', "'Hi Melody', cursive"],
+    jua: ['주아 (제일 또렷)', "'Jua', sans-serif"],
+    pen: ['나눔펜', "'Nanum Pen Script', cursive"],
+  };
   const LS = 'myday-v1', LS_ROOM = 'myday-room';
 
-  // ───── 상태 ─────
   let state = load();
   let cur = todayStr();
-  let paint = null;      // 선택한 과목 (null이면 지우개)
-  let dragMode = null;   // 'set' | 'clear'
 
-  function blank() { return { kind: 'myday', v: 1, days: {}, settings: { dday: 'auto', colors: {} }, su: 0 }; }
-  function load() {
-    try { const d = JSON.parse(localStorage.getItem(LS)); if (d && d.kind === 'myday') return fix(d); } catch {}
-    return blank();
+  // ───────── 저장 ─────────
+  function blank() { return { kind: 'myday', v: 2, days: {}, settings: {}, su: 0 }; }
+  function fix(d) {
+    d.days = d.days || {};
+    const s = d.settings = d.settings || {};
+    s.colors = s.colors || {}; s.info = s.info || {}; s.dday = s.dday || 'auto'; s.font = s.font || 'gaegu';
+    d.su = d.su || 0;
+    for (const x of Object.values(d.days)) { x.tasks = x.tasks || []; x.cells = x.cells || {}; x.total = x.total || ''; }
+    return d;
   }
-  function fix(d) { d.days = d.days || {}; d.settings = d.settings || { dday: 'auto', colors: {} }; d.settings.colors = d.settings.colors || {}; d.su = d.su || 0; return d; }
+  function load() { try { const d = JSON.parse(localStorage.getItem(LS)); if (d && d.kind === 'myday') return fix(d); } catch {} return fix(blank()); }
   function persist() { try { localStorage.setItem(LS, JSON.stringify(state)); } catch {} cloud.queue(); }
+  function touch(s = cur) { day(s, true).u = Date.now(); persist(); }
+  function touchSettings() { state.su = Date.now(); persist(); }
 
   function pad(n) { return String(n).padStart(2, '0'); }
   function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
   function todayStr() { return ymd(new Date()); }
   function parse(s) { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); }
   function addDays(s, n) { const d = parse(s); d.setDate(d.getDate() + n); return ymd(d); }
+  const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
   function day(s = cur, create = false) {
     let d = state.days[s];
-    if (!d && create) d = state.days[s] = { tasks: [], cells: {}, memo: '', line: '', q: null, u: 0 };
+    if (!d && create) d = state.days[s] = { tasks: [], cells: {}, memo: '', q: null, total: '', u: 0 };
     return d;
   }
-  function touch(s = cur) { const d = day(s, true); d.u = Date.now(); persist(); }
+  const events = () => (state.settings.events || DEFAULT_EVENTS).slice().sort((a, b) => a.date.localeCompare(b.date));
+  const quotes = () => (state.settings.quotes && state.settings.quotes.length ? state.settings.quotes : DEFAULT_QUOTES);
+  function splitQuote(q) { const i = q.lastIndexOf('|'); return i < 0 ? [q.trim(), ''] : [q.slice(0, i).trim(), q.slice(i + 1).trim()]; }
+  function colorOf(label) {
+    const c = state.settings.colors;
+    if (!c[label]) { c[label] = COLORS[Object.keys(c).length % COLORS.length]; state.su = Date.now(); try { localStorage.setItem(LS, JSON.stringify(state)); } catch {} }
+    return c[label];
+  }
+  function applyFont() { document.documentElement.style.setProperty('--hand', (FONTS[state.settings.font] || FONTS.gaegu)[1]); }
 
-  // ───── 날짜 / D-day / 문장 ─────
+  // ───────── 머리 부분 ─────────
   function renderHead() {
     const d = parse(cur);
     $('date-text').innerHTML = `${d.getFullYear()} ${pad(d.getMonth() + 1)} ${pad(d.getDate())}<span class="dow">${DOW[d.getDay()]}</span>`;
-    $('go-today').style.visibility = cur === todayStr() ? 'hidden' : 'visible';
-    const dd = day();
-    $('myline').value = dd?.line || '';
-    $('memo').value = dd?.memo || '';
-    renderDday();
-    renderQuote();
+    $('go-today').hidden = cur === todayStr();
+    $('memo').value = day()?.memo || '';
+    renderDday(); renderQuote(); renderTotal();
   }
-
   function renderDday() {
     const sel = $('dday-sel');
-    const choice = state.settings.dday || 'auto';
     const base = parse(cur);
-    const future = DDAYS.filter((x) => parse(x.date) >= base);
-    const auto = future[0] || DDAYS[DDAYS.length - 1];
-    sel.innerHTML = `<option value="auto">자동: 가장 가까운 시험</option>` +
-      DDAYS.map((x) => `<option value="${x.id}">${x.name} (${x.date.slice(5).replace('-', '/')})</option>`).join('');
-    sel.value = DDAYS.some((x) => x.id === choice) ? choice : 'auto';
-    const t = sel.value === 'auto' ? auto : DDAYS.find((x) => x.id === sel.value);
+    const list = events();
+    const auto = list.find((x) => parse(x.date) >= base) || list[list.length - 1];
+    const choice = state.settings.dday;
+    sel.innerHTML = `<option value="auto">자동${auto ? ': ' + esc(auto.name) : ''}</option>` +
+      list.map((x) => `<option value="${esc(x.id)}">${esc(x.name)} ${x.date.slice(5).replace('-', '/')}</option>`).join('');
+    sel.value = list.some((x) => x.id === choice) ? choice : 'auto';
+    const t = sel.value === 'auto' ? auto : list.find((x) => x.id === sel.value);
+    if (!t) { $('dday-num').textContent = 'D-?'; return; }
     const diff = Math.round((parse(t.date) - base) / 86400000);
     $('dday-num').textContent = diff === 0 ? 'D-DAY' : diff > 0 ? `D-${diff}` : `D+${-diff}`;
-    sel.title = t.name;
-    if (sel.value === 'auto') sel.options[0].textContent = `자동: ${t.name}`;
   }
-
-  function hashStr(s) { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
+  function hashStr(s) { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
   function renderQuote() {
-    const dd = day();
-    const i = dd && Number.isInteger(dd.q) ? dd.q : hashStr(cur) % QUOTES.length;
-    $('quote').textContent = QUOTES[i % QUOTES.length];
+    const q = quotes(), dd = day();
+    const i = dd && Number.isInteger(dd.q) && dd.q < q.length ? dd.q : hashStr(cur) % q.length;
+    const [text, by] = splitQuote(q[i]);
+    $('quote').textContent = text; $('quote-by').textContent = by ? '— ' + by : '';
+    fitQuote();
   }
+  function fitQuote() {
+    const el = $('quote');
+    const max = window.innerWidth < 560 ? 26 : 36, min = 14;
+    let fs = max;
+    el.style.fontSize = fs + 'px';
+    while (fs > min && (el.scrollHeight > fs * 1.25 * 3 + 4 || el.scrollWidth > el.clientWidth + 1)) { fs -= 1; el.style.fontSize = fs + 'px'; }
+  }
+  window.addEventListener('resize', () => fitQuote());
 
-  // ───── 할 일 ─────
-  function subjects() {
-    const dd = day();
-    const set = [];
-    for (const t of dd?.tasks || []) { const s = (t.s || '').trim(); if (s && !set.includes(s)) set.push(s); }
-    return set;
-  }
-  function colorOf(sub) {
-    const c = state.settings.colors;
-    if (!c[sub]) { c[sub] = COLORS[Object.keys(c).length % COLORS.length]; state.su = Date.now(); persist(); }
-    return c[sub];
-  }
-
+  // ───────── 할 일 ─────────
   function rowHtml(i, t) {
     const st = t.st || '';
     return `<div class="trow ${st === 'done' ? 'done' : ''}" data-i="${i}">
-        <input class="sub" value="${esc(t.s)}" data-k="s" aria-label="과목 ${i + 1}">
-        <div class="task" contenteditable="true" data-k="t" aria-label="할 일 ${i + 1}">${escH(t.t)}</div>
-        <button class="st s-${st}" data-st aria-label="상태">${STATE_MARK[st]}</button>
-      </div>`;
+      <input class="sub" value="${esc(t.s)}" data-k="s" aria-label="과목 ${i + 1}">
+      <div class="task" contenteditable="true" data-k="t" aria-label="할 일 ${i + 1}">${esc(t.t)}</div>
+      <button class="st s-${st}" data-st aria-label="상태"><span class="box">${MARK[st]}</span></button>
+    </div>`;
   }
   function renderTasks() {
     const tasks = day()?.tasks || [];
     const n = Math.max(ROWS, tasks.length + 1);
     let html = '';
-    for (let i = 0; i < n; i++) html += rowHtml(i, tasks[i] || { s: '', t: '', st: '' });
+    for (let i = 0; i < n; i++) html += rowHtml(i, tasks[i] || {});
     $('task-rows').innerHTML = html;
   }
-  function escH(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
-  function esc(s) { return String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
-
+  function trimTasks(dd) { while (dd.tasks.length) { const t = dd.tasks[dd.tasks.length - 1]; if (t.s || t.t || t.st) break; dd.tasks.pop(); } }
   $('task-rows').addEventListener('input', (e) => {
     const inp = e.target.closest('[data-k]'); if (!inp) return;
     const i = +inp.closest('.trow').dataset.i;
     const dd = day(cur, true);
     while (dd.tasks.length <= i) dd.tasks.push({ s: '', t: '', st: '' });
     dd.tasks[i][inp.dataset.k] = inp.dataset.k === 't' ? inp.textContent.replace(/\n/g, ' ') : inp.value;
-    trimTasks(dd);
-    touch();
-    if (inp.dataset.k === 's') renderPalette();
+    trimTasks(dd); touch();
     const rows = $('task-rows');
-    if (!rows.querySelector(`[data-i="${i + 1}"]`)) rows.insertAdjacentHTML('beforeend', rowHtml(i + 1, { s: '', t: '', st: '' }));
+    if (!rows.querySelector(`[data-i="${i + 1}"]`)) rows.insertAdjacentHTML('beforeend', rowHtml(i + 1, {}));
   });
   $('task-rows').addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.target.matches('[data-k]')) {
@@ -126,25 +136,25 @@
     e.preventDefault();
     document.execCommand('insertText', false, (e.clipboardData.getData('text/plain') || '').replace(/\s+/g, ' '));
   });
-  function trimTasks(dd) { while (dd.tasks.length && !dd.tasks[dd.tasks.length - 1].s && !dd.tasks[dd.tasks.length - 1].t && !dd.tasks[dd.tasks.length - 1].st) dd.tasks.pop(); }
-
   $('task-rows').addEventListener('click', (e) => {
     const b = e.target.closest('[data-st]'); if (!b) return;
     const i = +b.closest('.trow').dataset.i;
-    const dd = day(cur, true);
-    const t = dd.tasks[i];
+    const t = day()?.tasks[i];
     if (!t || (!t.s && !t.t)) return;
-    const next = STATES[(STATES.indexOf(t.st || '') + 1) % STATES.length];
-    t.st = next;
-    if (next === 'later') {
+    t.st = STATES[(STATES.indexOf(t.st || '') + 1) % STATES.length];
+    if (t.st === 'later') {
       const nd = day(addDays(cur, 1), true);
-      if (!nd.tasks.some((x) => x.s === t.s && x.t === t.t)) { nd.tasks.push({ s: t.s, t: t.t, st: '' }); nd.u = Date.now(); }
-      toast('내일 할 일로 넘겼어요 →');
+      if (!nd.tasks.some((x) => x.s === t.s && x.t === t.t)) {
+        const item = { s: t.s, t: t.t, st: '' }, k = nd.tasks.findIndex((x) => !x.s && !x.t);
+        if (k >= 0) nd.tasks[k] = item; else nd.tasks.push(item);
+        nd.u = Date.now();
+      }
+      toast('내일 할 일로 넘겼어 →');
     }
     touch(); renderTasks();
   });
 
-  // ───── 계획 불러오기 ─────
+  // ───────── 계획 불러오기 ─────────
   const PLAN = {};
   for (const line of PLAN_TEXT.trim().split('\n')) {
     const [d, rest] = line.split('|'); if (!rest) continue;
@@ -159,8 +169,7 @@
     return '아침 영상 + 저녁: 허벅지 · 샤워 후 · 자기 전';
   }
   function planFor(s) {
-    const list = [{ s: '운동', t: exerciseFor(s) }];
-    for (const x of PLAN[s] || []) list.push(x);
+    const list = [{ s: '운동', t: exerciseFor(s) }, ...(PLAN[s] || [])];
     if (s >= '2027-01-01' && s <= '2027-02-28' && !NO_READING.includes(s)) {
       list.push({ s: '책', t: (s < '2027-02-01' ? '『반도체 오디세이』' : '『프로그래머의 뇌』') + ' 20분' });
       list.push({ s: '프랑스어', t: '10분' });
@@ -168,131 +177,335 @@
     return list;
   }
   $('load-plan').addEventListener('click', () => {
-    const items = planFor(cur);
     const dd = day(cur, true);
     let added = 0;
-    for (const it of items) {
+    for (const it of planFor(cur)) {
       if (dd.tasks.some((x) => x.s === it.s && x.t === it.t)) continue;
       const empty = dd.tasks.findIndex((x) => !x.s && !x.t);
       if (empty >= 0) dd.tasks[empty] = { ...it, st: '' }; else dd.tasks.push({ ...it, st: '' });
       added++;
     }
-    touch(); renderTasks(); renderPalette();
-    toast(PLAN[cur] ? `계획 ${added}개 불러왔어요` : added ? '운동 계획만 있어요. 나머지는 직접 적어 줘!' : '이미 다 들어 있어요');
+    touch(); renderTasks();
+    const d = parse(cur);
+    toast(added ? `${d.getMonth() + 1}/${d.getDate()} 계획 ${added}개 불러왔어` : '이미 다 들어 있어');
   });
 
-  // ───── 시간표 ─────
-  function renderPalette() {
-    const subs = subjects();
-    if (paint !== null && !subs.includes(paint)) paint = subs[0] ?? null;
-    if (paint === null && subs.length && !renderPalette.erasing) paint = subs[0];
-    const p = $('palette');
-    p.innerHTML = subs.map((s) => `<button data-p="${esc(s)}" style="background:${colorOf(s)}" class="${paint === s ? 'on' : ''}">${esc(s)}</button>`).join('') +
-      `<button data-p="" class="erase ${paint === null ? 'on' : ''}">지우개</button>` +
-      (subs.length ? '' : '<span class="hint" style="font-size:12px">과목을 적으면 색이 생겨요</span>');
-  }
-  $('palette').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-p]'); if (!b) return;
-    paint = b.dataset.p === '' ? null : b.dataset.p;
-    renderPalette.erasing = paint === null;
-    renderPalette();
-  });
-
+  // ───────── 시간표 (드래그: 빈칸 = 추가, 칠한 칸 = 삭제) ─────────
   function renderGrid() {
-    const dd = day();
-    const cells = dd?.cells || {};
+    const cells = day()?.cells || {};
     let html = '';
     HOURS.forEach((h, r) => {
       html += `<div class="grow"><span class="h">${h}</span>`;
       for (let c = 0; c < 6; c++) {
         const v = cells[r]?.[c];
-        html += `<span class="c" data-r="${r}" data-c="${c}" style="${v ? 'background:' + colorOf(v) : ''}"></span>`;
+        const prev = c > 0 ? cells[r]?.[c - 1] : null;
+        html += `<span class="c" data-i="${r * 6 + c}" style="${v ? 'background:' + colorOf(v) : ''}">${v && v !== prev ? `<span class="lab">${esc(v)}</span>` : ''}</span>`;
       }
       html += '</div>';
     });
     $('grid').innerHTML = html;
     renderTotal();
   }
-  function setCell(el) {
-    const r = +el.dataset.r, c = +el.dataset.c;
+  const cellVal = (i) => day()?.cells?.[Math.floor(i / 6)]?.[i % 6] || null;
+  function setRange(a, b, val) {
     const dd = day(cur, true);
-    dd.cells[r] = dd.cells[r] || [null, null, null, null, null, null];
-    const val = dragMode === 'set' ? paint : null;
-    if (dd.cells[r][c] === val) return;
-    dd.cells[r][c] = val;
-    if (dd.cells[r].every((x) => !x)) delete dd.cells[r];
-    el.style.background = val ? colorOf(val) : '';
+    for (let i = Math.min(a, b); i <= Math.max(a, b); i++) {
+      const r = Math.floor(i / 6), c = i % 6;
+      if (!dd.cells[r]) { if (!val) continue; dd.cells[r] = [null, null, null, null, null, null]; }
+      dd.cells[r][c] = val;
+      if (dd.cells[r].every((x) => !x)) delete dd.cells[r];
+    }
   }
   const grid = $('grid');
+  let drag = null;
+  function mark() {
+    grid.querySelectorAll('.sel,.del').forEach((x) => x.classList.remove('sel', 'del'));
+    if (!drag) return;
+    const lo = Math.min(drag.a, drag.b), hi = Math.max(drag.a, drag.b);
+    for (let i = lo; i <= hi; i++) grid.querySelector(`[data-i="${i}"]`)?.classList.add(drag.mode === 'add' ? 'sel' : 'del');
+  }
   grid.addEventListener('pointerdown', (e) => {
     const el = e.target.closest('.c'); if (!el) return;
     e.preventDefault();
-    const dd = day();
-    const v = dd?.cells?.[+el.dataset.r]?.[+el.dataset.c];
-    dragMode = paint === null || v === paint ? 'clear' : 'set';
-    if (dragMode === 'set' && paint === null) dragMode = 'clear';
-    setCell(el);
+    const i = +el.dataset.i;
+    drag = { a: i, b: i, mode: cellVal(i) ? 'del' : 'add' };
     grid.setPointerCapture?.(e.pointerId);
+    mark();
   });
   grid.addEventListener('pointermove', (e) => {
-    if (!dragMode) return;
-    const el = document.elementFromPoint(e.clientX, e.clientY);
-    if (el && el.classList.contains('c') && grid.contains(el)) setCell(el);
+    if (!drag) return;
+    const el = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.c');
+    if (el && grid.contains(el) && +el.dataset.i !== drag.b) { drag.b = +el.dataset.i; mark(); }
   });
-  const endDrag = () => { if (!dragMode) return; dragMode = null; touch(); renderTotal(); };
+  function endDrag() {
+    if (!drag) return;
+    const d = drag; drag = null;
+    if (d.mode === 'del') { setRange(d.a, d.b, null); touch(); renderGrid(); toast('지웠어'); }
+    else openPicker(d.a, d.b);
+  }
   grid.addEventListener('pointerup', endDrag);
-  grid.addEventListener('pointercancel', endDrag);
+  grid.addEventListener('pointercancel', () => { drag = null; mark(); });
 
-  function renderTotal() {
-    const dd = day();
-    const by = {};
-    let n = 0;
-    for (const row of Object.values(dd?.cells || {})) for (const v of row) if (v) { n++; by[v] = (by[v] || 0) + 1; }
-    const fmt = (k) => { const m = k * 10; return (m >= 60 ? Math.floor(m / 60) + 'H ' : '') + (m % 60 || m < 60 ? (m % 60) + 'M' : ''); };
-    $('total').textContent = n ? fmt(n).trim() : '0H 0M';
-    $('breakdown').textContent = Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${fmt(v).toLowerCase().replace(/ /g, '')}`).join(' · ');
+  function timeOf(i) { const h = HOURS[Math.floor(i / 6)]; return `${h}:${pad((i % 6) * 10)}`; }
+  function openPicker(a, b) {
+    const lo = Math.min(a, b), hi = Math.max(a, b);
+    const subs = [];
+    for (const t of day()?.tasks || []) { const s = (t.s || '').trim(); if (s && !subs.includes(s)) subs.push(s); }
+    for (const s of Object.keys(state.settings.colors)) if (!subs.includes(s) && subs.length < 16) subs.push(s);
+    const endT = hi + 1 >= 144 ? '6:00' : timeOf(hi + 1);
+    openWin('picker', {
+      title: `${timeOf(lo)} ~ ${endT} 일정 추가`, small: true,
+      html: `<div class="form">
+        <div class="chips">${subs.map((s) => `<button data-pick="${esc(s)}" style="background:${colorOf(s)}">${esc(s)}</button>`).join('') || '<span class="sub">할 일에 과목을 적으면 여기 떠</span>'}</div>
+        <label>직접 입력<input id="pick-in" placeholder="예: 코테, 정처기, 운동" autocomplete="off"></label>
+        <div class="btns"><button class="btn dark" id="pick-ok">추가</button><button class="btn" data-close>취소</button></div>
+      </div>`,
+      onClose: () => mark(),
+      bind(body) {
+        const done = (v) => { v = (v || '').trim(); if (!v) return; setRange(lo, hi, v); touch(); closeWin(); renderGrid(); };
+        body.querySelectorAll('[data-pick]').forEach((b2) => b2.addEventListener('click', () => done(b2.dataset.pick)));
+        $('pick-ok').addEventListener('click', () => done($('pick-in').value));
+        $('pick-in').addEventListener('keydown', (e) => { if (e.key === 'Enter') done(e.target.value); });
+      },
+    });
   }
 
-  // ───── 입력 ─────
-  $('myline').addEventListener('input', (e) => { day(cur, true).line = e.target.value; touch(); });
+  function fmt(cnt) { const m = cnt * 10, h = Math.floor(m / 60); return h ? `${h}H ${m % 60}M` : `${m}M`; }
+  function autoTotal() {
+    const by = {}; let n = 0;
+    for (const row of Object.values(day()?.cells || {})) for (const v of row) if (v) { n++; by[v] = (by[v] || 0) + 1; }
+    return { n, by };
+  }
+  function renderTotal() {
+    const { n, by } = autoTotal();
+    const manual = day()?.total || '';
+    const inp = $('total');
+    if (document.activeElement !== inp) inp.value = manual || (n ? fmt(n) : '0H 0M');
+    inp.classList.toggle('manual', !!manual);
+    $('total-reset').hidden = !manual;
+    $('breakdown').textContent = Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${fmt(v).toLowerCase().replace(/ /g, '')}`).join(' · ');
+  }
+  $('total').addEventListener('input', (e) => { day(cur, true).total = e.target.value; touch(); e.target.classList.add('manual'); $('total-reset').hidden = false; });
+  $('total').addEventListener('blur', () => { const dd = day(); if (dd && !dd.total.trim()) { dd.total = ''; touch(); } renderTotal(); });
+  $('total-reset').addEventListener('click', () => { day(cur, true).total = ''; touch(); renderTotal(); });
+
+  // ───────── 입력들 ─────────
   $('memo').addEventListener('input', (e) => { day(cur, true).memo = e.target.value; touch(); });
   $('reroll').addEventListener('click', () => {
-    const dd = day(cur, true);
-    let i; do { i = Math.floor(Math.random() * QUOTES.length); } while (QUOTES.length > 1 && i === dd.q);
+    const dd = day(cur, true), n = quotes().length;
+    let i; do { i = Math.floor(Math.random() * n); } while (n > 1 && i === dd.q);
     dd.q = i; touch(); renderQuote();
   });
-  $('dday-sel').addEventListener('change', (e) => { state.settings.dday = e.target.value; state.su = Date.now(); persist(); renderDday(); });
+  $('dday-sel').addEventListener('change', (e) => { state.settings.dday = e.target.value; touchSettings(); renderDday(); });
+  $('add-event').addEventListener('click', () => openAddEvent());
   $('prev').addEventListener('click', () => go(addDays(cur, -1)));
   $('next').addEventListener('click', () => go(addDays(cur, 1)));
   $('go-today').addEventListener('click', () => go(todayStr()));
   function go(s) { cur = s; renderAll(); }
-  function renderAll() { renderHead(); renderTasks(); renderPalette(); renderGrid(); }
+  function renderAll() { applyFont(); renderHead(); renderTasks(); renderGrid(); }
 
-  // ───── 탭 ─────
-  $('tabs').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-tab]'); if (!b) return;
-    document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b));
-    document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('on', p.id === b.dataset.tab));
-    try { localStorage.setItem('myday-tab', b.dataset.tab); } catch {}
-    window.scrollTo(0, 0);
+  // ───────── 창 ─────────
+  const back = $('win-back'), win = back.querySelector('.win');
+  let winOpts = null;
+  function openWin(id, o) {
+    winOpts = { id, ...o };
+    $('win-title').textContent = o.title;
+    $('win-tools').innerHTML = o.tools || '';
+    const body = $('win-body');
+    body.className = 'win-body'; body.removeAttribute('contenteditable');
+    body.innerHTML = o.html;
+    win.classList.toggle('small', !!o.small);
+    win.style.transform = '';
+    back.hidden = false;
+    body.scrollTop = 0;
+    o.bind?.(body);
+    body.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', closeWin));
+  }
+  function closeWin() {
+    if (back.hidden) return;
+    const o = winOpts; winOpts = null; back.hidden = true;
+    o?.onClose?.();
+  }
+  $('win-x').addEventListener('click', closeWin);
+  back.addEventListener('pointerdown', (e) => { if (e.target === back) closeWin(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeWin(); });
+  (() => { // 제목 줄을 잡고 창 옮기기
+    let sx, sy, ox = 0, oy = 0, on = false;
+    const bar = $('win-bar');
+    bar.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button')) return;
+      on = true; sx = e.clientX; sy = e.clientY;
+      const m = /translate\((-?[\d.]+)px, (-?[\d.]+)px\)/.exec(win.style.transform || ''); ox = m ? +m[1] : 0; oy = m ? +m[2] : 0;
+      bar.setPointerCapture(e.pointerId);
+    });
+    bar.addEventListener('pointermove', (e) => { if (on) win.style.transform = `translate(${ox + e.clientX - sx}px, ${oy + e.clientY - sy}px)`; });
+    bar.addEventListener('pointerup', () => (on = false));
+  })();
+
+  $('topbar').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-win]'); if (!b) return;
+    const id = b.dataset.win, title = b.textContent.trim();
+    if (id === 'calendar') return openCalendar();
+    if (id === 'quotes') return openQuotes();
+    if (id === 'settings') return openSettings();
+    openInfo(id, title);
   });
-  try { const t = localStorage.getItem('myday-tab'); if (t) document.querySelector(`[data-tab="${t}"]`)?.click(); } catch {}
+
+  function openInfo(id, title) {
+    const tpl = document.getElementById('info-' + id);
+    openWin(id, {
+      title, html: state.settings.info[id] || tpl.innerHTML,
+      tools: `<button id="w-edit">✏️ 수정</button>`,
+      bind() {
+        $('w-edit').addEventListener('click', () => {
+          const body = $('win-body');
+          body.contentEditable = 'true'; body.classList.add('editing'); body.focus();
+          $('win-tools').innerHTML = `<button id="w-save">💾 저장</button><button id="w-reset">기본으로</button>`;
+          $('w-save').addEventListener('click', () => {
+            state.settings.info[id] = body.innerHTML; touchSettings();
+            body.contentEditable = 'false'; body.classList.remove('editing');
+            $('win-tools').innerHTML = ''; toast('저장했어');
+          });
+          $('w-reset').addEventListener('click', () => {
+            if (!window.confirm('처음 내용으로 되돌릴까?')) return;
+            delete state.settings.info[id]; touchSettings(); openInfo(id, title);
+          });
+        });
+      },
+    });
+  }
+
+  // 달력
+  let calYM = null;
+  function openCalendar() {
+    const d = parse(cur); calYM = [d.getFullYear(), d.getMonth()];
+    openWin('calendar', { title: '📅 달력', html: '<div id="cal-wrap"></div>', bind: renderCal });
+  }
+  function renderCal() {
+    const [y, m] = calYM;
+    const first = new Date(y, m, 1), start = new Date(y, m, 1 - first.getDay());
+    const evs = events(), today = todayStr();
+    let cells = DOW_KO.map((w) => `<div class="dw">${w}</div>`).join('');
+    for (let k = 0; k < 42; k++) {
+      const dt = new Date(start); dt.setDate(start.getDate() + k);
+      if (k >= 35 && dt.getMonth() !== m) break;
+      const s = ymd(dt), dd = state.days[s];
+      const tasks = (dd?.tasks || []).filter((t) => t.s || t.t);
+      const done = tasks.filter((t) => t.st === 'done').length;
+      const cnt = dd ? Object.values(dd.cells || {}).flat().filter(Boolean).length : 0;
+      const tot = dd?.total || (cnt ? fmt(cnt) : '');
+      const ev = evs.filter((x) => x.date === s).map((x) => `<span class="ev">${esc(x.name)}</span>`).join('');
+      const plan = (PLAN[s] || []).find((x) => x.s === '일정');
+      const cls = ['d', dt.getMonth() !== m ? 'out' : '', s === today ? 'today' : '', s === cur ? 'cur' : '', dt.getDay() === 0 ? 'sun' : '', dt.getDay() === 6 ? 'sat' : ''].join(' ');
+      cells += `<div class="${cls}" data-d="${s}"><span class="n">${dt.getDate()}</span>${ev}${!ev && plan ? `<span class="pl">${esc(plan.t.replace('★ ', ''))}</span>` : ''}${tasks.length ? `<span class="stt">✔ ${done}/${tasks.length}</span>` : ''}${tot ? `<span class="pl">⏱ ${esc(tot)}</span>` : ''}</div>`;
+    }
+    const wrap = $('cal-wrap');
+    wrap.innerHTML = `<div class="cal-head"><button id="cal-p">‹</button><b>${y}년 ${m + 1}월</b><button id="cal-n">›</button></div><div class="cal">${cells}</div>
+      <p class="sub">날짜를 누르면 그날 플래너로 가. 분홍 = 일정 · ✔ = 완료/할 일 · ⏱ = 공부 시간</p>`;
+    $('cal-p').onclick = () => { calYM = m === 0 ? [y - 1, 11] : [y, m - 1]; renderCal(); };
+    $('cal-n').onclick = () => { calYM = m === 11 ? [y + 1, 0] : [y, m + 1]; renderCal(); };
+    wrap.querySelectorAll('[data-d]').forEach((el) => el.addEventListener('click', () => { closeWin(); go(el.dataset.d); window.scrollTo(0, 0); }));
+  }
+
+  // 명언
+  function openQuotes() {
+    const q = quotes();
+    openWin('quotes', {
+      title: '💬 명언',
+      html: `<p class="sub">한 줄에 하나씩, <b>문장 | 누가</b> 형식이야. 고치거나 지우거나 맨 아래에 추가하고 저장 눌러. (지금 ${q.length}개)</p>
+        <textarea id="q-area" class="quote-area">${esc(q.join('\n'))}</textarea>
+        <div class="btns" style="margin-top:8px"><button class="btn dark" id="q-save">💾 저장</button><button class="btn" id="q-reset">기본 명언으로</button></div>`,
+      bind() {
+        $('q-save').addEventListener('click', () => {
+          const lines = $('q-area').value.split('\n').map((x) => x.trim()).filter(Boolean);
+          if (!lines.length) return toast('한 줄 이상 있어야 해');
+          state.settings.quotes = lines;
+          for (const d of Object.values(state.days)) if (Number.isInteger(d.q) && d.q >= lines.length) d.q = null;
+          touchSettings(); renderQuote(); toast(`명언 ${lines.length}개 저장`);
+        });
+        $('q-reset').addEventListener('click', () => {
+          if (!window.confirm('기본 명언으로 되돌릴까? (내가 고친 건 사라져)')) return;
+          state.settings.quotes = null; touchSettings(); renderQuote(); openQuotes();
+        });
+      },
+    });
+  }
+
+  // 일정 추가 / 설정
+  function openAddEvent() {
+    openWin('add-event', {
+      title: '📌 일정 추가', small: true,
+      html: `<div class="form">
+        <label>이름<input id="ev-name" placeholder="예: 정처기 필기" autocomplete="off"></label>
+        <label>날짜<input id="ev-date" type="date" value="${cur}"></label>
+        <div class="btns"><button class="btn dark" id="ev-ok">추가</button><button class="btn" data-close>취소</button></div>
+        <p class="sub">추가한 일정은 D-day 목록이랑 달력에 나와. 고치거나 지우는 건 ⚙️ 설정에서.</p>
+      </div>`,
+      bind() {
+        $('ev-name').focus();
+        $('ev-ok').addEventListener('click', () => {
+          const name = $('ev-name').value.trim(), date = $('ev-date').value;
+          if (!name || !date) return toast('이름이랑 날짜를 넣어 줘');
+          const id = 'e' + Date.now().toString(36);
+          state.settings.events = [...(state.settings.events || DEFAULT_EVENTS), { id, name, date }];
+          state.settings.dday = id; touchSettings();
+          closeWin(); renderDday(); toast('일정 추가했어');
+        });
+      },
+    });
+  }
+  function openSettings() {
+    const evs = events();
+    const room = localStorage.getItem(LS_ROOM) || '';
+    openWin('settings', {
+      title: '⚙️ 설정',
+      html: `<div class="form">
+        <h2>글씨체</h2>
+        <select id="set-font">${Object.entries(FONTS).map(([k, v]) => `<option value="${k}" ${state.settings.font === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select>
+        <h2>일정 (D-day · 달력)</h2>
+        <ul class="ev-list" id="ev-list">${evs.map((x) => `<li data-id="${esc(x.id)}"><input class="nm" value="${esc(x.name)}"><input type="date" value="${x.date}"><button class="btn red" data-del>삭제</button></li>`).join('')}</ul>
+        <div class="btns"><button class="btn" id="ev-new">+ 일정 추가</button><button class="btn dark" id="ev-save">💾 일정 저장</button><button class="btn" id="ev-def">기본 일정으로</button></div>
+        <h2>☁️ 기록방 (폰·노트북 같이 쓰기)</h2>
+        <label>기록방 이름<input id="room" value="${esc(room)}" placeholder="남이 못 맞힐 이름" autocomplete="off"></label>
+        <div class="btns"><button class="btn dark" id="room-btn">연결</button></div>
+        <p class="sub" id="cloud-status2"></p>
+        <p class="sub">폰이랑 노트북에 같은 이름을 넣으면 기록이 이어져. 이름을 아는 사람은 볼 수 있어.</p>
+      </div>`,
+      bind() {
+        $('cloud-status2').textContent = $('cloud-line').textContent;
+        $('set-font').addEventListener('change', (e) => { state.settings.font = e.target.value; touchSettings(); applyFont(); setTimeout(fitQuote, 300); });
+        const list = $('ev-list');
+        list.addEventListener('click', (e) => { if (e.target.closest('[data-del]')) e.target.closest('li').remove(); });
+        $('ev-new').addEventListener('click', () => {
+          list.insertAdjacentHTML('beforeend', `<li data-id="e${Date.now().toString(36)}"><input class="nm" placeholder="이름"><input type="date" value="${cur}"><button class="btn red" data-del>삭제</button></li>`);
+          list.lastElementChild.querySelector('.nm').focus();
+        });
+        $('ev-save').addEventListener('click', () => {
+          const out = [...list.children].map((li) => ({ id: li.dataset.id, name: li.querySelector('.nm').value.trim(), date: li.querySelector('[type=date]').value })).filter((x) => x.name && x.date);
+          state.settings.events = out; touchSettings(); renderDday(); toast(`일정 ${out.length}개 저장`);
+        });
+        $('ev-def').addEventListener('click', () => { if (!window.confirm('기본 일정으로 되돌릴까?')) return; state.settings.events = null; touchSettings(); renderDday(); openSettings(); });
+        const conn = () => cloud.open($('room').value);
+        $('room-btn').addEventListener('click', conn);
+        $('room').addEventListener('keydown', (e) => { if (e.key === 'Enter') conn(); });
+      },
+    });
+  }
 
   let toastTimer;
   function toast(msg) {
     let el = document.querySelector('.toast');
-    if (!el) { el = document.createElement('div'); el.className = 'toast'; document.body.appendChild(el);
-      Object.assign(el.style, { position: 'fixed', left: '50%', bottom: '24px', transform: 'translateX(-50%)', background: '#3b3a36', color: '#fff', padding: '6px 14px', borderRadius: '14px', fontSize: '16px', zIndex: 50, transition: 'opacity .3s' }); }
+    if (!el) { el = document.createElement('div'); el.className = 'toast'; document.body.appendChild(el); }
     el.textContent = msg; el.style.opacity = 1;
     clearTimeout(toastTimer); toastTimer = setTimeout(() => (el.style.opacity = 0), 1800);
   }
 
-  // ───── 클라우드 (PLAN·YEAR 앱과 같은 서버, 별도 칸) ─────
+  // ───────── 클라우드 (PLAN·YEAR 앱과 같은 서버, 별도 칸) ─────────
   const cloud = (() => {
     const URL = 'https://dadrltcnnfsuedtaaxyp.supabase.co', KEY = 'sb_publishable_3-pIppwor5S7xl1NumRJEA_a3_RI9wX';
     let key = null, revision = 0, timer = null, saving = false, dirty = false;
     let mode = localStorage.getItem('myday-cloud-mode') === 'alt' ? 'alt' : 'main';
-    const status = (t) => { $('cloud-status').textContent = t; };
+    const status = (t) => { $('cloud-line').textContent = t; const s2 = $('cloud-status2'); if (s2) s2.textContent = t; };
     async function rpc(name, args) {
       const c = new AbortController(), to = setTimeout(() => c.abort(), 15000);
       try {
@@ -302,7 +515,7 @@
         if (!r.ok) throw Error((d?.code || r.status) + ': ' + (d?.message || text));
         return d;
       } catch (e) {
-        if (e.name === 'AbortError') throw Error('서버 응답이 늦어요');
+        if (e.name === 'AbortError') throw Error('서버 응답이 늦어');
         if (/Failed to fetch|Load failed/.test(e.message)) throw Error('인터넷 연결을 확인해 줘');
         throw e;
       } finally { clearTimeout(to); }
@@ -325,41 +538,40 @@
       return null;
     }
     function merge(remote) {
-      if (!remote) return false;
-      let changedLocal = false, localNewer = false;
+      const res = { changedLocal: false, localNewer: false };
+      if (!remote) { res.localNewer = Object.keys(state.days).length > 0 || state.su > 0; return res; }
       const all = new Set([...Object.keys(state.days), ...Object.keys(remote.days)]);
       for (const d of all) {
         const a = state.days[d], b = remote.days[d];
-        if (b && (!a || (b.u || 0) > (a.u || 0))) { state.days[d] = b; changedLocal = true; }
-        else if (a && (!b || (a.u || 0) > (b.u || 0))) localNewer = true;
+        if (b && (!a || (b.u || 0) > (a.u || 0))) { state.days[d] = b; res.changedLocal = true; }
+        else if (a && (!b || (a.u || 0) > (b.u || 0))) res.localNewer = true;
       }
-      if ((remote.su || 0) > (state.su || 0)) { state.settings = remote.settings; state.su = remote.su; changedLocal = true; }
-      else if ((state.su || 0) > (remote.su || 0)) localNewer = true;
-      if (changedLocal) { try { localStorage.setItem(LS, JSON.stringify(state)); } catch {} }
-      return { changedLocal, localNewer };
+      if ((remote.su || 0) > (state.su || 0)) { state.settings = remote.settings; state.su = remote.su; res.changedLocal = true; }
+      else if ((state.su || 0) > (remote.su || 0)) res.localNewer = true;
+      if (res.changedLocal) { fix(state); try { localStorage.setItem(LS, JSON.stringify(state)); } catch {} }
+      return res;
     }
     async function read() {
       const d = await rpc('read_shared_planner', { p_key: key });
       return { revision: d ? d.revision : 0, data: d ? unpack(d.payload) : null };
     }
     async function save(retry = true) {
-      if (!key || saving) { if (key) dirty = true; return; }
+      if (!key) return;
+      if (saving) { dirty = true; return; }
       saving = true; dirty = false; status('저장 중…');
       try {
         let rev;
         try { rev = await rpc('save_shared_planner', { p_key: key, p_payload: pack(), p_expected: revision }); }
         catch (e) {
-          if (/CONFLICT/i.test(e.message)) throw e;
-          if (mode === 'alt') throw e;
+          if (/CONFLICT/i.test(e.message) || mode === 'alt') throw e;
           mode = 'alt'; localStorage.setItem('myday-cloud-mode', 'alt');
           rev = await rpc('save_shared_planner', { p_key: key, p_payload: pack(), p_expected: revision });
         }
         revision = typeof rev === 'number' ? rev : revision + 1;
-        status('클라우드 저장 완료 ☁️');
+        status('☁️ 클라우드 저장 완료');
       } catch (e) {
         if (/CONFLICT/i.test(e.message) && retry) {
-          const r = await read(); revision = r.revision; const m = merge(r.data);
-          if (m && m.changedLocal) renderAll();
+          try { const r = await read(); revision = r.revision; if (merge(r.data).changedLocal) renderAll(); } catch {}
           saving = false; return save(false);
         }
         status('저장 실패: ' + e.message + ' (이 기기엔 저장됨)');
@@ -367,8 +579,8 @@
     }
     function queue() { if (!key) return; status('저장 대기…'); clearTimeout(timer); timer = setTimeout(save, 900); }
     async function open(name) {
-      name = name.trim();
-      if (!name) { key = null; localStorage.removeItem(LS_ROOM); status('이 기기에만 저장 중'); return; }
+      name = (name || '').trim();
+      if (!name) { key = null; localStorage.removeItem(LS_ROOM); status('이 기기에만 저장 중 · ⚙️ 설정에서 기록방 연결'); return; }
       status('연결 중…');
       try {
         key = await hash(name);
@@ -377,21 +589,20 @@
         const m = merge(r.data);
         localStorage.setItem(LS_ROOM, name);
         renderAll();
-        if (!r.data || (m && m.localNewer)) await save(); else status('기록방 「' + name + '」 연결됨 ☁️');
+        if (m.localNewer) await save(); else status(`☁️ 기록방 「${name}」 연결됨`);
       } catch (e) { status('연결 실패: ' + e.message); key = null; }
     }
     async function refresh() {
       if (!key || saving) return;
-      try { const r = await read(); if (r.revision !== revision) { revision = r.revision; const m = merge(r.data); if (m?.changedLocal) renderAll(); if (m?.localNewer) queue(); } } catch {}
+      try { const r = await read(); if (r.revision !== revision) { revision = r.revision; const m = merge(r.data); if (m.changedLocal) renderAll(); if (m.localNewer) queue(); } } catch {}
     }
     return { queue, open, refresh };
   })();
 
-  $('room-btn').addEventListener('click', () => cloud.open($('room').value));
-  $('room').addEventListener('keydown', (e) => { if (e.key === 'Enter') cloud.open($('room').value); });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { cloud.refresh(); if (cur !== todayStr() && !day(cur)) go(todayStr()); } });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') cloud.refresh(); });
 
   renderAll();
-  const saved = localStorage.getItem(LS_ROOM);
-  if (saved) { $('room').value = saved; cloud.open(saved); }
+  if (document.fonts?.ready) document.fonts.ready.then(fitQuote);
+  const savedRoom = localStorage.getItem(LS_ROOM);
+  if (savedRoom) cloud.open(savedRoom); else $('cloud-line').textContent = '이 기기에만 저장 중 · ⚙️ 설정에서 기록방 연결';
 })();

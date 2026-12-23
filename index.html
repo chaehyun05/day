@@ -4,65 +4,71 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DAY · 채현의 하루</title>
-<meta name="theme-color" content="#f6f1e7">
+<meta name="theme-color" content="#efe9dc">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Gamja+Flower&family=Hi+Melody&family=Poor+Story&family=Jua&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<nav class="tabs" id="tabs">
-  <button data-tab="today" class="on">📒 오늘</button>
-  <button data-tab="y2027">🎯 2027</button>
-  <button data-tab="study">📚 공부</button>
-  <button data-tab="cert">📜 자격증</button>
-  <button data-tab="workout">🏋️ 운동</button>
-  <button data-tab="diet">🥗 식단</button>
-  <button data-tab="career">💼 진로</button>
-  <button data-tab="habit">🔥 습관</button>
+<nav class="topbar" id="topbar">
+  <button id="load-plan" class="primary">📥 계획 불러오기</button>
+  <button data-win="calendar">📅 달력</button>
+  <button data-win="y2027">🎯 2027</button>
+  <button data-win="study">📚 공부</button>
+  <button data-win="cert">📜 자격증</button>
+  <button data-win="workout">🏋️ 운동</button>
+  <button data-win="diet">🥗 식단</button>
+  <button data-win="career">💼 진로</button>
+  <button data-win="habit">🔥 습관</button>
+  <button data-win="quotes">💬 명언</button>
+  <button data-win="settings">⚙️ 설정</button>
 </nav>
 
 <main>
-<!-- ═════════════ 오늘 (플래너) ═════════════ -->
-<section id="today" class="panel on">
   <div class="note">
     <div class="spiral" aria-hidden="true"></div>
     <div class="paper">
-
       <div class="row-top">
         <div class="cell date-cell">
           <div class="lbl">YEAR / MONTH / DAY</div>
-          <input id="myline" class="myline" placeholder="# 오늘 나에게 한마디" maxlength="40">
-          <div class="date-line">
+          <div class="fill">
             <button class="nav" id="prev" aria-label="이전 날">‹</button>
             <span id="date-text" class="date-text"></span>
             <button class="nav" id="next" aria-label="다음 날">›</button>
-            <button class="today-btn" id="go-today">오늘</button>
           </div>
+          <button class="today-btn" id="go-today">오늘로</button>
         </div>
         <div class="cell dday-cell">
           <div class="lbl">D-DAY</div>
-          <div id="dday-num" class="dday-num"></div>
-          <select id="dday-sel" class="dday-sel" aria-label="D-day 고르기"></select>
+          <div class="fill dday-fill">
+            <span id="dday-num" class="dday-num"></span>
+            <div class="dday-side">
+              <select id="dday-sel" class="dday-sel" aria-label="D-day 일정 고르기"></select>
+              <button id="add-event" class="mini-btn">+ 일정</button>
+            </div>
+          </div>
         </div>
       </div>
 
       <div class="row-top">
         <div class="cell comment-cell">
-          <div class="lbl">COMMENT <button id="reroll" class="mini" title="다른 문장">↻</button></div>
-          <div id="quote" class="quote"></div>
+          <div class="lbl">COMMENT <button id="reroll" class="mini" title="다른 명언">↻</button></div>
+          <div class="fill quote-fill">
+            <div id="quote" class="quote"></div>
+            <div id="quote-by" class="quote-by"></div>
+          </div>
         </div>
         <div class="cell total-cell">
-          <div class="lbl">TOTAL TIME</div>
-          <div id="total" class="total"></div>
+          <div class="lbl">TOTAL TIME <button id="total-reset" class="mini" title="자동 계산으로">↺</button></div>
+          <div class="fill">
+            <input id="total" class="total" aria-label="총 공부 시간" autocomplete="off">
+          </div>
           <div id="breakdown" class="breakdown"></div>
         </div>
       </div>
 
-      <div class="toolbar">
-        <button id="load-plan" class="pill">📥 계획 불러오기</button>
-        <span class="hint">✓칸 누르기: ▶ 진행 중 → ✔ 완료 → &gt; 내일로</span>
-      </div>
+      <div class="hint">□ 누르기: ▶ 진행 중 → ✔ 완료 → &gt; 내일로 · 시간표: 빈칸 드래그 = 추가, 칠한 칸 드래그 = 삭제</div>
 
       <div class="body">
         <div class="tasks">
@@ -71,7 +77,6 @@
         </div>
         <div class="timetable">
           <div class="thead"><span>TIME</span></div>
-          <div id="palette" class="palette"></div>
           <div id="grid" class="grid"></div>
         </div>
       </div>
@@ -82,19 +87,22 @@
       </div>
     </div>
   </div>
+  <p id="cloud-line" class="cloud-line"></p>
+</main>
 
-  <div class="cloud">
-    <span>☁️ 기록방</span>
-    <input id="room" placeholder="기록방 이름" autocomplete="off">
-    <button id="room-btn" class="pill">연결</button>
-    <span id="cloud-status" class="cloud-status">이 기기에만 저장 중</span>
-    <p class="cloud-help">폰이랑 노트북에서 <b>같은 이름</b>을 넣으면 기록이 이어져요. 이름을 아는 사람은 볼 수 있으니 남이 못 맞힐 이름으로.</p>
+<!-- 창 -->
+<div id="win-back" class="win-back" hidden>
+  <div class="win" role="dialog" aria-modal="true" aria-labelledby="win-title">
+    <div class="win-bar" id="win-bar">
+      <span id="win-title" class="win-title"></span>
+      <span class="win-tools" id="win-tools"></span>
+      <button class="win-x" id="win-x" aria-label="닫기">✕</button>
+    </div>
+    <div class="win-body" id="win-body"></div>
   </div>
-</section>
+</div>
 
-<!-- ═════════════ 2027 ═════════════ -->
-<section id="y2027" class="panel info">
-<h1>🎯 2027년 계획 (4단계)</h1>
+<template id="info-y2027">
 <p class="sub">기준: 2026.12.21 대화 · ⚠ = 2027 공고 전 추정, 공고 나오면 다시 확인</p>
 <table>
 <tr><th>단계</th><th>기간</th><th>핵심</th></tr>
@@ -134,11 +142,8 @@
 <tr><td>12월</td><td>1년 회고 · 포트폴리오 업데이트 · AWS SAA/컴활(여유 시) · 토익 850 준비 시작 (2028.1~2 응시 → 복학 전 가산점)</td></tr>
 </table>
 <p class="sub">KOICA 불합격이면: 3~7월 국내 버전 (Python → HTML/JS → Spring·SQL → React), 정처기 실기 1회 앞당기기.</p>
-</section>
-
-<!-- ═════════════ 공부 ═════════════ -->
-<section id="study" class="panel info">
-<h1>📚 공부</h1>
+</template>
+<template id="info-study">
 <h2>프로그래밍 언어 순서 (2026.12.17)</h2>
 <p>C (12~1월) → C++ (1월, STL) → Java (2) → Python (3~4) → HTML/CSS/JS (5~7) → Spring·SQL (8) → React·TS (9) → Docker·AWS (10) → 11~12월 새 언어 없음</p>
 <p class="sub">배우는 건 새 언어, 프로젝트는 앞에서 끝낸 언어로. 코테는 한 언어씩 끝내고 다음으로 (섞지 않기).</p>
@@ -183,11 +188,8 @@
 <li>일본어 2028~ (N2 2030) · 스페인어 DELE B1 2030 · 중국어 HSK4 2031</li>
 <li><b>Figma</b>: 4월 현장 도구 화면 설계로 시작</li>
 </ul>
-</section>
-
-<!-- ═════════════ 자격증 ═════════════ -->
-<section id="cert" class="panel info">
-<h1>📜 자격증</h1>
+</template>
+<template id="info-cert">
 <p class="sub">A = 꼭 · B = 하면 좋음 · C = 여유 있을 때 · ⚠ = 2027 공고 전 추정 (2026 패턴)</p>
 <table>
 <tr><th>등급</th><th>자격증</th><th>시험</th><th>접수</th></tr>
@@ -216,11 +218,8 @@
 <h2>2028년 이후</h2>
 <p>전기기사 · 산업안전기사 (법정 선임, 절대 안 뺌) · 정보통신기사 · 품질경영기사 · 투자자산운용사 · 신용분석사 · 한자 3급 · 전산응용기계제도 · 사진 · GTQ · 웹디자인 · AICE · 조리 나머지 · 정보보안기사 (2029) · 토익/오픽/PCCP/CPPG (졸업 직전)</p>
 <p class="sub">드래곤볼 8개: 정보처리 · 정보통신 · 산업안전 · 빅데이터분석 · 전기 · 정보보안 · 품질경영 기사 + 전산응용기계제도기능사</p>
-</section>
-
-<!-- ═════════════ 운동 ═════════════ -->
-<section id="workout" class="panel info">
-<h1>🏋️ 운동</h1>
+</template>
+<template id="info-workout">
 <p><b>목표 (2028.05)</b>: 허리 60~62 · 엉덩이 94+ · 체지방 약 25% · 체중 50~52kg — "쎄끈빠끈" 볼륨 슬림글램. 우선순위: 둔근 &gt; 코어 &gt; 등·어깨 &gt; 균형 &gt; 전신</p>
 
 <h2>내 유튜브 영상 (평일엔 잘라서)</h2>
@@ -256,11 +255,8 @@
 
 <h2>장비 · 단계</h2>
 <p>2월 조절식 덤벨 → 3월 케틀벨 12kg 검토 → <b>헬스장은 귀국 후 8월</b> (해외 기간엔 밴드). 목표: 덤벨 힙쓰러스트 20kg×12 → 바벨 60kg</p>
-</section>
-
-<!-- ═════════════ 식단 ═════════════ -->
-<section id="diet" class="panel info">
-<h1>🥗 식단 (조절형 저탄고지, 키토 아님)</h1>
+</template>
+<template id="info-diet">
 <table>
 <tr><th>단계</th><th>칼로리</th><th>탄단지</th></tr>
 <tr><td>감량</td><td>1,500~1,550</td><td>P100 · C100~120 · F65~70</td></tr>
@@ -282,11 +278,8 @@
 <p>좋음: 무염 견과 · 반숙란 · 올리브유 참치 · 훈제연어 · 스트링치즈 · 무가당 그릭요거트 · 고단백 컵누들(+닭가슴살)<br>피하기: 버터구이 오징어 · 감자칩 · 튀김 · 당 높은 "고단백" 바</p>
 <h2>영양제 (매일)</h2>
 <p>멀티비타민 1 · 오메가3 (생선 주 2회 아니면 2캡슐) · 유산균 1 · 비타민C 3000 (나눠서) · 엘시스테인 1 · 글루타치온 · 루테인 2 (레티놀 날은 빼기) · 이틀에 1번: 레티놀, 마그네슘 (자기 전)</p>
-</section>
-
-<!-- ═════════════ 진로 ═════════════ -->
-<section id="career" class="panel info">
-<h1>💼 진로</h1>
+</template>
+<template id="info-career">
 <p><b>기준</b>: 오래 꾸준히 많이 버는 것 (세후 월 400~500+)</p>
 <ol>
 <li><b>반도체 IT/SW</b> — SK하이닉스 IT·Solution SW, 삼성전자 DS SW개발</li>
@@ -317,11 +310,8 @@
 <h2>학점</h2>
 <p>등급 과목 74학점 3.669 · C+ 7과목 재수강 시 A0까지 · 4.0 되려면 새 과목 30학점 평균 약 3.77</p>
 <p class="sub">초봉 추정: SK하이닉스 6,000~6,500만 · 삼성 DS 5,500~6,200만 · 한화에어로 5,800~6,100만 · IBK 5,777만 · 신보 5,384만</p>
-</section>
-
-<!-- ═════════════ 습관 ═════════════ -->
-<section id="habit" class="panel info">
-<h1>🔥 계획대로 사는 장치</h1>
+</template>
+<template id="info-habit">
 <p>퇴근 → 밥 → 유튜브 → 잠. 이건 의지 문제가 아니라 <b>밥 먹고 쉬는 순간</b>에 걸리는 고리야.</p>
 <ol>
 <li><b>순서 바꾸기</b>: 퇴근 → 운동복 → 저녁 운동 → 샤워 → 밥 → 책상. 아침에 매트랑 운동복 깔아 두기.</li>
@@ -336,9 +326,7 @@
 <li>말일: "끝을 내봤나? 한 달 미친듯이 파봤나? 처음 해 본 게 있었나?"</li>
 <li>0인 날만 없게. 못 한 계획은 <b>&gt;</b> 로 내일 넘기기</li>
 </ul>
-</section>
-</main>
-
+</template>
 <script src="data.js"></script>
 <script src="app.js"></script>
 </body>
