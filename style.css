@@ -314,3 +314,34 @@ main { max-width: 860px; margin: 0 auto; padding: 12px 10px 40px; }
 .comment-cell .lbl { justify-content: space-between; } #reroll { margin-left: auto; font-size: 15px; }
 .bottom-bar { justify-content: center; }
 .topbar { padding-left: 0; padding-right: 0; } .dday-cell .lbl, .comment-cell .lbl { margin-right: -6px; }
+
+/* ── v10 ── */
+u.est, .est { text-decoration: underline dotted #e07a5f; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+span.est, .ev.est { color: #c0603f; }
+.lbl .dday-name { text-decoration: underline dotted #c9c1b2; text-underline-offset: 3px; }
+.lbl .dday-name.est { color: #e0a08c; text-decoration-color: #e07a5f; }
+.body { margin-top: 16px; border-top: 1px solid var(--line); }
+.t-time { justify-content: center; }
+.t-time span { width: 100%; text-align: center; }
+/* 달력 일정 읽기 쉽게 */
+.cal .ev { font-size: 12.5px; line-height: 1.25; padding: 1px 4px; margin-top: 2px; background: #fde7df; color: #8a3d26; font-weight: 700; }
+.cal .ev.est { background: #fff4ef; color: #c0603f; font-weight: 400; }
+.pick-list button span { font-weight: 700; }
+/* 계획 창: 바로 추가 */
+.qadd { display: flex; gap: 6px; margin-bottom: 4px; }
+.qadd input { border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; background: #fff; min-width: 0; font-size: 16px; }
+.qadd #qa-s { width: 90px; flex: 0 0 90px; text-align: center; font-weight: 700; }
+.qadd #qa-t { flex: 1; }
+.qadd-help { margin-top: 0 !important; }
+.addp { border: 1px solid var(--line); background: #fff; color: var(--accent); border-radius: 50%; width: 22px; height: 22px; line-height: 18px; font-size: 15px; padding: 0; margin-left: 6px; vertical-align: middle; font-weight: 700; opacity: .55; }
+li:hover > .addp, tr:hover .addp, .addp:hover { opacity: 1; }
+.estc { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; color: var(--soft); white-space: nowrap; flex: 0 0 auto; }
+@media (max-width: 560px) {
+  .cal .ev { font-size: 10.5px; padding: 0 2px; }
+  .addp { opacity: .9; }
+  .qadd #qa-s { width: 64px; flex-basis: 64px; }
+}
+@media (max-width: 560px) {
+  .cal .ev { font-size: 10px; letter-spacing: -.3px; -webkit-line-clamp: 3; word-break: keep-all; overflow-wrap: anywhere; text-overflow: clip; }
+  .cal .d { min-height: 66px; }
+}

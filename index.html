@@ -8,13 +8,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Gamja+Flower&family=Hi+Melody&family=Poor+Story&family=Jua&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 <nav class="topbar" id="topbar">
   <div class="topbar-inner">
-    <button id="load-plan" class="primary"><span class="ic">📥</span>계획 불러오기</button>
     <button data-win="plans"><span class="ic">📖</span>계획 보기</button>
+    <button id="load-plan" class="primary"><span class="ic">📥</span>계획 불러오기</button>
   </div>
 </nav>
 
@@ -64,7 +64,7 @@
           <div id="task-rows"></div>
         </div>
         <div class="timetable">
-          <div class="thead"><span>TIME</span></div>
+          <div class="thead t-time"><span>TIME</span></div>
           <div id="grid" class="grid"></div>
         </div>
       </div>
@@ -75,7 +75,7 @@
       </div>
     </div>
   </div>
-  <p class="hint bottom-hint">□ 누르기: ▶ 진행 중 → ✔ 완료 → &gt; 내일로 · □ 위아래로 드래그 = 여러 줄 지우기 · 빈 줄에서 ⌫ = 줄 삭제<br>시간표: 빈칸 드래그 = 추가 · 칠한 칸 드래그 = 삭제 (여러 줄도 한 번에) · 날짜 누르기 = 달력</p>
+  <p class="hint bottom-hint">□ 누르기: / 진행 중 → ✔ 완료 → &gt; 내일로 · □ 위아래로 드래그 = 여러 줄 지우기 · 빈 줄에서 ⌫ = 줄 삭제<br>시간표: 빈칸 드래그 = 추가 · 칠한 칸 드래그 = 삭제 (여러 줄도 한 번에) · 날짜 누르기 = 달력</p>
   <p id="cloud-line" class="cloud-line"></p>
   <div class="bottom-bar"><button id="open-settings" class="settings-btn"><span class="ic">⚙️</span>설정</button></div>
 </main>
@@ -94,7 +94,7 @@
 </div>
 
 <template id="info-y2027">
-<p class="sub">기준: 2026.12.21 대화 · ⚠ = 2027 공고 전 추정, 공고 나오면 다시 확인</p>
+<p class="sub">기준: 2026.12.21 대화 · <u class="est">주황 점선 밑줄</u> = 2027 공고 전 추정, 공고 나오면 다시 확인</p>
 <table>
 <tr><th>단계</th><th>기간</th><th>핵심</th></tr>
 <tr><td>1. 성공 데이터 쌓기</td><td>1월</td><td>작은 마침표 9개 — "끝냈다" 경험</td></tr>
@@ -123,13 +123,13 @@
 <tr><td>2월</td><td>찍먹① Java · <b>한국사 2/13</b> · <b>정처기 필기 2/27</b> · 누적 150문제 · 책 『프로그래머의 뇌』 · 조절식 덤벨 · 점검(허리 64, 체지방 30%) · KOICA 출국 준비</td></tr>
 <tr><td>3월</td><td>KOICA 국내교육 → 출국 · 찍먹② Python · Java 콘솔 가계부 시작 · 오프라인 자료 미리 저장</td></tr>
 <tr><td>4월</td><td>찍먹③ UX (Figma로 현장 도구 화면 3장) · Java 가계부 완성 · AWS CP (온라인, 인터넷 되면)</td></tr>
-<tr><td>5월</td><td>결정의 달: 주력 언어(후보 C++) + 직무 방향 · HTML/CSS/JS · 인턴 자소서 공통본 · LG Aimers ⚠ · 점검(허리 62.5, 28.5%)</td></tr>
-<tr><td>6월</td><td>코테 스프린트 · JS+PWA 현장 도구 · SCPC·ACPC 예선 ⚠ · 인턴 지원 (산업은행·석유공사 ⚠)</td></tr>
-<tr><td>7월</td><td>골드5 (누적 280) · 7월 중순 귀국 · 신보 지원 ⚠~7/23 · SQLD 접수 ⚠ 7/26~30 · 몽골 (7월 말~8월 중, 날짜 미정)</td></tr>
-<tr><td>8월</td><td>헬스장 등록 · Spring+SQL · 포트폴리오 사이트 · 빅분기 필기 접수 ⚠ 8/3~7 · 동서발전 ⚠ · <b>SQLD 8/28 ⚠</b></td></tr>
-<tr><td>9월</td><td>인턴 시작 · <b>빅분기 필기 ⚠ 9월 초</b> · 정처기 실기 접수 9/21~24 · 가계부 API · 금융 AI 제출 ⚠ · 하이닉스 해커톤 접수</td></tr>
+<tr><td>5월</td><td>결정의 달: 주력 언어(후보 C++) + 직무 방향 · HTML/CSS/JS · 인턴 자소서 공통본 · <u class="est">LG Aimers</u> · 점검(허리 62.5, 28.5%)</td></tr>
+<tr><td>6월</td><td>코테 스프린트 · JS+PWA 현장 도구 · <u class="est">SCPC·ACPC 예선</u> · 인턴 지원 (<u class="est">산업은행·석유공사</u>)</td></tr>
+<tr><td>7월</td><td>골드5 (누적 280) · 7월 중순 귀국 · <u class="est">신보 지원 ~7/23</u> · <u class="est">SQLD 접수 7/26~30</u> · 몽골 (7월 말~8월 중, 날짜 미정)</td></tr>
+<tr><td>8월</td><td>헬스장 등록 · Spring+SQL · 포트폴리오 사이트 · <u class="est">빅분기 필기 접수 8/3~7</u> · <u class="est">동서발전</u> · <b><u class="est">SQLD 8/28</u></b></td></tr>
+<tr><td>9월</td><td>인턴 시작 · <b><u class="est">빅분기 필기 9월 초</u></b> · 정처기 실기 접수 9/21~24 · 가계부 API · <u class="est">금융 AI 제출</u> · 하이닉스 해커톤 접수</td></tr>
 <tr><td>10월</td><td>React 화면+로그인 · Docker+AWS · 골드4 · 빅분기 실기 접수</td></tr>
-<tr><td>11월</td><td><b>정처기 실기 10/30~11/19</b> · <b>리눅스 2차 ⚠ 11월 중순</b> · <b>빅분기 실기 ⚠ 11월 말</b> · 가계부 배포 · 골드3 · 점검(허리 60.5, 26.5%)</td></tr>
+<tr><td>11월</td><td><b>정처기 실기 10/30~11/19</b> · <b><u class="est">리눅스 2차 11월 중순</u></b> · <b><u class="est">빅분기 실기 11월 말</u></b> · 가계부 배포 · 골드3 · 점검(허리 60.5, 26.5%)</td></tr>
 <tr><td>12월</td><td>1년 회고 · 포트폴리오 업데이트 · AWS SAA/컴활(여유 시) · 토익 850 준비 시작 (2028.1~2 응시 → 복학 전 가산점)</td></tr>
 </table>
 <p class="sub">KOICA 불합격이면: 3~7월 국내 버전 (Python → HTML/JS → Spring·SQL → React), 정처기 실기 1회 앞당기기.</p>
@@ -181,18 +181,18 @@
 </ul>
 </template>
 <template id="info-cert">
-<p class="sub">A = 꼭 · B = 하면 좋음 · C = 여유 있을 때 · ⚠ = 2027 공고 전 추정 (2026 패턴)</p>
+<p class="sub">A = 꼭 · B = 하면 좋음 · C = 여유 있을 때 · <u class="est">주황 점선 밑줄</u> = 2027 공고 전 추정 (2026 패턴)</p>
 <table>
 <tr><th>등급</th><th>자격증</th><th>시험</th><th>접수</th></tr>
 <tr><td>A</td><td><b>한국사 심화 제82회</b></td><td>2/13 (토)</td><td>1/12 10:00 ~ 1/19 17:00 (취소좌석 1/26~29)</td></tr>
 <tr><td>A</td><td><b>정보처리기사 필기</b></td><td>2/12~3/2 중 <b>2/27(토)</b></td><td>1/18~21 (첫날 오전!)</td></tr>
-<tr><td>A</td><td><b>SQLD</b></td><td>8/28 ⚠</td><td>7/26~30 ⚠ (해외에서)</td></tr>
-<tr><td>A</td><td><b>빅데이터분석기사 필기</b></td><td>9월 초 ⚠</td><td>8/3~7 ⚠</td></tr>
+<tr><td>A</td><td><b>SQLD</b></td><td><u class="est">8/28</u></td><td><u class="est">7/26~30</u> (해외에서)</td></tr>
+<tr><td>A</td><td><b>빅데이터분석기사 필기</b></td><td><u class="est">9월 초</u></td><td><u class="est">8/3~7</u></td></tr>
 <tr><td>A</td><td><b>정보처리기사 실기</b></td><td>10/30~11/19</td><td>9/21~24</td></tr>
-<tr><td>A</td><td><b>리눅스마스터 2급 2차</b></td><td>11월 중순 ⚠ (2026: 11/14)</td><td>10월 초 ⚠</td></tr>
-<tr><td>A</td><td><b>빅데이터분석기사 실기</b></td><td>11월 말 ⚠</td><td>10월 ⚠</td></tr>
+<tr><td>A</td><td><b>리눅스마스터 2급 2차</b></td><td><u class="est">11월 중순</u> (2026: 11/14)</td><td><u class="est">10월 초</u></td></tr>
+<tr><td>A</td><td><b>빅데이터분석기사 실기</b></td><td><u class="est">11월 말</u></td><td><u class="est">10월</u></td></tr>
 <tr><td>B</td><td>AWS Cloud Practitioner</td><td>온라인, 4월쯤</td><td>상시</td></tr>
-<tr><td>B</td><td>네트워크관리사 2급 실기</td><td>8월 회차 추천 ⚠</td><td>ICQA 확인</td></tr>
+<tr><td>B</td><td>네트워크관리사 2급 실기</td><td><u class="est">8월 회차 추천</u></td><td>ICQA 확인</td></tr>
 <tr><td>B</td><td>AWS SAA · 컴활 1급</td><td>12월</td><td>상시</td></tr>
 <tr><td>B</td><td>PC정비사 2급 실기</td><td>2027.12 또는 2028.1~2</td><td>ICQA 확인</td></tr>
 <tr><td>C</td><td>한식조리기능사</td><td>상시</td><td></td></tr>
@@ -277,7 +277,7 @@
 <li><b>금융 IT</b> — IBK기업은행 · 신용보증기금 · 은행 IT</li>
 <li>같이 지원: 한화에어로스페이스</li>
 </ol>
-<p class="sub">안전망: 전기기사·산업안전기사 설비/안전 직무 · ⚠ 9급 전산직 보험 유지 여부 미정 · 2029 싸피 vs 애플 아카데미 미정</p>
+<p class="sub">안전망: 전기기사·산업안전기사 설비/안전 직무 · 9급 전산직 보험 유지 여부 <b>미정</b> · 2029 싸피 vs 애플 아카데미 미정</p>
 
 <h2>학사 일정 (C안 확정 2026.12.17)</h2>
 <table>
@@ -289,7 +289,7 @@
 <tr><td>2029.8</td><td>졸업 → 대기업 공채</td></tr>
 </table>
 
-<h2>인턴 지원 (⚠ 2026 공고 기준)</h2>
+<h2>인턴 지원 <small class="sub">(2026 공고 기준 · 2027 공고 확인)</small></h2>
 <ul>
 <li>6월: 산업은행 하반기 체험형 (6/24~7/9) · 석유공사 IT (6/30~7/8)</li>
 <li>7월: 신용보증기금 (7/9~23) · 주택금융공사 (7월, ~2/26, 부산)</li>
@@ -318,7 +318,7 @@
 <li>0인 날만 없게. 못 한 계획은 <b>&gt;</b> 로 내일 넘기기</li>
 </ul>
 </template>
-<script src="data.js?v=9"></script>
-<script src="app.js?v=9"></script>
+<script src="data.js?v=10"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>
