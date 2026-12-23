@@ -208,3 +208,32 @@ main { max-width: 860px; margin: 0 auto; padding: 12px 10px 40px; }
   .ev-list li input[type=date] { width: 112px; flex-basis: 112px; font-size: 14px; }
   .ev-list li .nm { font-size: 15px; }
 }
+
+/* ── v3 ── */
+.nav { color: #cfc8ba; }
+.date-text { cursor: pointer; }
+.dday-fill { flex-direction: row; gap: 8px; }
+.dday-name { border: 0; background: none; padding: 2px 4px; font-weight: 700; font-size: clamp(14px, 8cqw, 24px); line-height: 1.15; color: var(--ink); text-align: left; word-break: keep-all; max-width: 55%; border-bottom: 1.5px dashed var(--line); }
+.quote { white-space: nowrap; text-align: center; }
+.pick-list { display: grid; gap: 4px; }
+.pick-list button { display: flex; justify-content: space-between; gap: 8px; border: 1px solid var(--line2); background: #fff; border-radius: 10px; padding: 6px 10px; font-size: 17px; text-align: left; }
+.pick-list button small { color: var(--soft); font-size: 14px; }
+.pick-list button.on { border-color: var(--accent); background: #fff4ef; }
+.win-tabs { display: flex; gap: 4px; overflow-x: auto; padding: 6px 10px; border-bottom: 1px solid var(--line); background: #faf6ee; scrollbar-width: none; }
+.win-tabs[hidden] { display: none; }
+.win-tabs::-webkit-scrollbar { display: none; }
+.wtabs { display: contents; }
+.wtabs button { flex: 0 0 auto; border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: 2px 10px; font-size: 16px; font-weight: 700; white-space: nowrap; }
+.wtabs button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+#plan-body:focus { outline: none; }
+
+/* 할 일 줄: 가운데 세로선 없애고, 줄 안에 점선 네모 */
+.trow .sub { border-right: 0; }
+.trow .st { border-left: 0; }
+.box { border: 1.6px dashed #a49d90; border-radius: 3px; background: transparent; width: 18px; height: 18px; }
+.st.s-done .box, .st.s-doing .box, .st.s-later .box { border-style: dashed; }
+
+/* 시간표: 폰에서는 스크롤 되게 (톡-톡으로 추가) */
+.grid { touch-action: pan-y; }
+.grow .c.pend { background: rgba(61, 110, 168, .45) !important; box-shadow: inset 0 0 0 2px var(--blue); }
+.win-bar, .win-tabs { flex: 0 0 auto; }

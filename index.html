@@ -14,14 +14,7 @@
 <nav class="topbar" id="topbar">
   <button id="load-plan" class="primary">📥 계획 불러오기</button>
   <button data-win="calendar">📅 달력</button>
-  <button data-win="y2027">🎯 2027</button>
-  <button data-win="study">📚 공부</button>
-  <button data-win="cert">📜 자격증</button>
-  <button data-win="workout">🏋️ 운동</button>
-  <button data-win="diet">🥗 식단</button>
-  <button data-win="career">💼 진로</button>
-  <button data-win="habit">🔥 습관</button>
-  <button data-win="quotes">💬 명언</button>
+  <button data-win="plans">📖 계획 보기</button>
   <button data-win="settings">⚙️ 설정</button>
 </nav>
 
@@ -34,7 +27,7 @@
           <div class="lbl">YEAR / MONTH / DAY</div>
           <div class="fill">
             <button class="nav" id="prev" aria-label="이전 날">‹</button>
-            <span id="date-text" class="date-text"></span>
+            <span id="date-text" class="date-text" title="두 번 누르면 달력"></span>
             <button class="nav" id="next" aria-label="다음 날">›</button>
           </div>
           <button class="today-btn" id="go-today">오늘로</button>
@@ -43,10 +36,7 @@
           <div class="lbl">D-DAY</div>
           <div class="fill dday-fill">
             <span id="dday-num" class="dday-num"></span>
-            <div class="dday-side">
-              <select id="dday-sel" class="dday-sel" aria-label="D-day 일정 고르기"></select>
-              <button id="add-event" class="mini-btn">+ 일정</button>
-            </div>
+            <button id="dday-name" class="dday-name" title="일정 바꾸기"></button>
           </div>
         </div>
       </div>
@@ -56,8 +46,7 @@
           <div class="lbl">COMMENT <button id="reroll" class="mini" title="다른 명언">↻</button></div>
           <div class="fill quote-fill">
             <div id="quote" class="quote"></div>
-            <div id="quote-by" class="quote-by"></div>
-          </div>
+                      </div>
         </div>
         <div class="cell total-cell">
           <div class="lbl">TOTAL TIME <button id="total-reset" class="mini" title="자동 계산으로">↺</button></div>
@@ -98,6 +87,7 @@
       <span class="win-tools" id="win-tools"></span>
       <button class="win-x" id="win-x" aria-label="닫기">✕</button>
     </div>
+    <div id="win-tabs" class="win-tabs" hidden></div>
     <div class="win-body" id="win-body"></div>
   </div>
 </div>
