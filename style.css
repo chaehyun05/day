@@ -299,3 +299,16 @@ main { max-width: 860px; margin: 0 auto; padding: 12px 10px 40px; }
 /* 화살표: 노트 왼쪽·오른쪽 끝에 딱 붙게 */
 .side-nav.left { left: max(2px, calc(50% - 430px - 36px)); }
 .side-nav.right { right: max(2px, calc(50% - 430px - 36px)); }
+
+/* ── v6 ── */
+.topbar { display: block; padding: 10px; }
+.topbar-inner { max-width: 860px; margin: 0 auto; padding: 0 10px; display: flex; justify-content: flex-end; gap: 8px; }
+.dday-cell .lbl { justify-content: space-between; }
+.lbl .dday-name { margin-left: auto; }
+.trow .st { touch-action: none; }
+.trow.rsel { background: rgba(224, 122, 95, .14); }
+.trow.rsel .box { border-color: var(--accent); }
+.bottom-bar { display: flex; justify-content: flex-end; margin-top: 6px; }
+.settings-btn { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 5px 14px; font-size: 16px; font-weight: 700; background: var(--paper); color: var(--soft); box-shadow: 0 2px 8px rgba(80,60,30,.10), inset 0 0 0 1px var(--line); }
+@media (max-width: 560px) { .topbar-inner { padding: 0 8px; gap: 6px; } }
+.comment-cell .lbl { justify-content: space-between; } #reroll { margin-left: auto; font-size: 15px; }

@@ -12,9 +12,10 @@
 </head>
 <body>
 <nav class="topbar" id="topbar">
-  <button id="load-plan" class="primary"><span class="ic">📥</span>계획 불러오기</button>
-  <button data-win="plans"><span class="ic">📖</span>계획 보기</button>
-  <button data-win="settings"><span class="ic">⚙️</span>설정</button>
+  <div class="topbar-inner">
+    <button id="load-plan" class="primary"><span class="ic">📥</span>계획 불러오기</button>
+    <button data-win="plans"><span class="ic">📖</span>계획 보기</button>
+  </div>
 </nav>
 
 <button class="side-nav left" id="prev" aria-label="이전 날">‹</button>
@@ -74,8 +75,9 @@
       </div>
     </div>
   </div>
-  <p class="hint bottom-hint">□ 누르기: ▶ 진행 중 → ✔ 완료 → &gt; 내일로<br>시간표: 빈칸 드래그 = 추가 · 칠한 칸 드래그 = 삭제 (여러 줄도 한 번에) · 날짜 두 번 누르기 = 달력</p>
+  <p class="hint bottom-hint">□ 누르기: ▶ 진행 중 → ✔ 완료 → &gt; 내일로 · □ 위아래로 드래그 = 여러 줄 지우기 · 빈 줄에서 ⌫ = 줄 삭제<br>시간표: 빈칸 드래그 = 추가 · 칠한 칸 드래그 = 삭제 (여러 줄도 한 번에) · 날짜 두 번 누르기 = 달력</p>
   <p id="cloud-line" class="cloud-line"></p>
+  <div class="bottom-bar"><button id="open-settings" class="settings-btn"><span class="ic">⚙️</span>설정</button></div>
 </main>
 
 <!-- 창 -->

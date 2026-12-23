@@ -178,6 +178,19 @@
     if (!rows.querySelector(`[data-i="${i + 1}"]`)) rows.insertAdjacentHTML('beforeend', rowHtml(i + 1, {}));
   });
   $('task-rows').addEventListener('keydown', (e) => {
+    if (e.key === 'Backspace' && e.target.matches('[data-k]')) {
+      const i = +e.target.closest('.trow').dataset.i;
+      const dd = day(cur, true), t = dd.tasks[i];
+      const atStart = e.target.matches('input') ? e.target.selectionStart === 0 && e.target.selectionEnd === 0 : !e.target.textContent;
+      if (atStart && (!t || (!t.s && !t.t))) {      // 빈 줄 → 줄 자체를 없애고 아래를 끌어올리기
+        e.preventDefault();
+        if (i < dd.tasks.length) { dd.tasks.splice(i, 1); trimTasks(dd); touch(); }
+        renderTasks();
+        const prev = $('task-rows').querySelector(`[data-i="${Math.max(0, i - 1)}"] .task`);
+        if (prev) { prev.focus(); const r = document.createRange(); r.selectNodeContents(prev); r.collapse(false); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }
+        return;
+      }
+    }
     if (e.key === 'Enter' && e.target.matches('[data-k]')) {
       e.preventDefault();
       const i = +e.target.closest('.trow').dataset.i;
@@ -189,8 +202,50 @@
     e.preventDefault();
     document.execCommand('insertText', false, (e.clipboardData.getData('text/plain') || '').replace(/\s+/g, ' '));
   });
-  $('task-rows').addEventListener('click', (e) => {
+  // □ 칸을 위아래로 드래그 → 여러 줄 선택 → 한 번에 지우기
+  let rsel = null, skipClick = false;
+  const rowsEl = $('task-rows');
+  function markRows() {
+    rowsEl.querySelectorAll('.rsel').forEach((x) => x.classList.remove('rsel'));
+    if (!rsel || !rsel.moved) return;
+    for (let k = Math.min(rsel.a, rsel.b); k <= Math.max(rsel.a, rsel.b); k++) rowsEl.querySelector(`[data-i="${k}"]`)?.classList.add('rsel');
+  }
+  rowsEl.addEventListener('pointerdown', (e) => {
     const b = e.target.closest('[data-st]'); if (!b) return;
+    const i = +b.closest('.trow').dataset.i;
+    rsel = { a: i, b: i, y: e.clientY, moved: false, pid: e.pointerId };
+  });
+  rowsEl.addEventListener('pointermove', (e) => {
+    if (!rsel) return;
+    if (!rsel.moved && Math.abs(e.clientY - rsel.y) < 6) return;
+    if (!rsel.moved) { rsel.moved = true; try { rowsEl.setPointerCapture(rsel.pid); } catch {} }
+    const row = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.trow');
+    if (row && rowsEl.contains(row)) rsel.b = +row.dataset.i;
+    markRows();
+  });
+  rowsEl.addEventListener('pointerup', () => {
+    if (!rsel) return;
+    const r = rsel; rsel = null;
+    if (!r.moved) return;
+    skipClick = true; setTimeout(() => (skipClick = false), 300);
+    const lo = Math.min(r.a, r.b), hi = Math.max(r.a, r.b), dd = day(cur, true);
+    const n = dd.tasks.slice(lo, hi + 1).filter((t) => t.s || t.t).length;
+    if (!n) { markRows(); return; }
+    openWin('rowdel', {
+      title: '🗑 여러 줄 지우기', small: true,
+      html: `<p style="margin:0 0 10px">선택한 <b>${hi - lo + 1}줄</b>을 지울까? (할 일 ${n}개)</p>
+        <div class="btns"><button class="btn red" id="rd-ok">지우기</button><button class="btn" data-close>취소</button></div>`,
+      onClose: () => rowsEl.querySelectorAll('.rsel').forEach((x) => x.classList.remove('rsel')),
+      bind() {
+        $('rd-ok').addEventListener('click', () => { dd.tasks.splice(lo, hi - lo + 1); trimTasks(dd); touch(); closeWin(); renderTasks(); toast('지웠어'); });
+      },
+    });
+    rsel = { a: lo, b: hi, moved: true }; markRows(); rsel = null;
+  });
+  rowsEl.addEventListener('pointercancel', () => { rsel = null; markRows(); });
+
+  $('task-rows').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-st]'); if (!b || skipClick) return;
     const i = +b.closest('.trow').dataset.i;
     const t = day()?.tasks[i];
     if (!t || (!t.s && !t.t)) return;
@@ -742,6 +797,7 @@
     return { queue, open, refresh };
   })();
 
+  $('open-settings').addEventListener('click', () => openSettings());
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') cloud.refresh(); });
 
   renderAll();
