@@ -357,3 +357,8 @@ li:hover > .addp, tr:hover .addp, .addp:hover { opacity: 1; }
 .fold.past summary { background: #f3f0e9; color: var(--soft); }
 .ev-list li .cat { border: 1px solid var(--line2); border-radius: 6px; background: #fff; font-size: 13px; padding: 1px 2px; flex: 0 0 auto; max-width: 84px; }
 @media (max-width: 560px) { .ev-list li { flex-wrap: wrap; } .ev-list li .nm { flex-basis: 100%; } }
+
+/* ── v12: 줄 선택 ── */
+#task-rows.selecting, #task-rows.selecting * { user-select: none; -webkit-user-select: none; cursor: ns-resize; }
+.rowbar { position: sticky; bottom: 10px; z-index: 5; display: flex; align-items: center; justify-content: center; gap: 8px; margin: 8px auto 0; padding: 6px 10px; background: #fff; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.15); width: fit-content; font-size: 16px; }
+.rowbar[hidden] { display: none; }

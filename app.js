@@ -198,9 +198,10 @@
   $('task-rows').addEventListener('keydown', (e) => {
     if (e.key === 'Backspace' && e.target.matches('[data-k]')) {
       const i = +e.target.closest('.trow').dataset.i;
-      const dd = day(cur, true), t = dd.tasks[i];
-      const atStart = e.target.matches('input') ? e.target.selectionStart === 0 && e.target.selectionEnd === 0 : !e.target.textContent;
-      if (atStart && (!t || (!t.s && !t.t))) {      // 빈 줄 → 줄 자체를 없애고 아래를 끌어올리기
+      const dd = day(cur, true), t = dd.tasks[i] || { s: '', t: '' };
+      const isTask = e.target.dataset.k === 't';
+      const empty = isTask ? !e.target.textContent.length : !e.target.value.length && !(t.t || '').length;
+      if (empty) {                                  // 빈 칸에서 ⌫ → 그 줄을 통째로 없애고 아래를 끌어올리기
         e.preventDefault();
         if (i < dd.tasks.length) { dd.tasks.splice(i, 1); trimTasks(dd); touch(); }
         renderTasks();
@@ -220,47 +221,62 @@
     e.preventDefault();
     document.execCommand('insertText', false, (e.clipboardData.getData('text/plain') || '').replace(/\s+/g, ' '));
   });
-  // □ 칸을 위아래로 드래그 → 여러 줄 선택 → 한 번에 지우기
-  let rsel = null, skipClick = false;
+  // 줄 여러 개 드래그로 고르기 (마우스: 아무 데서나 위아래로 / 폰: □ 칸에서) → ⌫·Delete 또는 🗑 버튼으로 한 번에 지우기
+  let rsel = null, picked = null, skipClick = false;
   const rowsEl = $('task-rows');
-  function markRows() {
+  function markRows(lo, hi) {
     rowsEl.querySelectorAll('.rsel').forEach((x) => x.classList.remove('rsel'));
-    if (!rsel || !rsel.moved) return;
-    for (let k = Math.min(rsel.a, rsel.b); k <= Math.max(rsel.a, rsel.b); k++) rowsEl.querySelector(`[data-i="${k}"]`)?.classList.add('rsel');
+    if (lo == null) return;
+    for (let k = lo; k <= hi; k++) rowsEl.querySelector(`[data-i="${k}"]`)?.classList.add('rsel');
+  }
+  function clearPicked() { picked = null; markRows(); $('rowbar').hidden = true; rowsEl.classList.remove('selecting'); }
+  function deletePicked() {
+    if (!picked) return;
+    const dd = day(cur, true);
+    dd.tasks.splice(picked.lo, picked.hi - picked.lo + 1); trimTasks(dd); touch();
+    clearPicked(); renderTasks(); toast('지웠어');
   }
   rowsEl.addEventListener('pointerdown', (e) => {
-    const b = e.target.closest('[data-st]'); if (!b) return;
-    const i = +b.closest('.trow').dataset.i;
-    rsel = { a: i, b: i, y: e.clientY, moved: false, pid: e.pointerId };
+    const row = e.target.closest('.trow'); if (!row) return;
+    const onBox = !!e.target.closest('[data-st]');
+    if (e.pointerType === 'touch' && !onBox) return;
+    if (picked) clearPicked();
+    rsel = { a: +row.dataset.i, b: +row.dataset.i, y: e.clientY, moved: false, pid: e.pointerId, onBox };
   });
   rowsEl.addEventListener('pointermove', (e) => {
     if (!rsel) return;
-    if (!rsel.moved && Math.abs(e.clientY - rsel.y) < 6) return;
-    if (!rsel.moved) { rsel.moved = true; try { rowsEl.setPointerCapture(rsel.pid); } catch {} }
     const row = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.trow');
-    if (row && rowsEl.contains(row)) rsel.b = +row.dataset.i;
-    markRows();
+    const idx = row && rowsEl.contains(row) ? +row.dataset.i : rsel.b;
+    if (!rsel.moved) {
+      if (rsel.onBox ? Math.abs(e.clientY - rsel.y) < 6 : idx === rsel.a) return;   // 글자 칸에서는 다른 줄로 넘어가야 줄 선택
+      rsel.moved = true;
+      try { rowsEl.setPointerCapture(rsel.pid); } catch {}
+      rowsEl.classList.add('selecting'); document.activeElement?.blur?.(); getSelection().removeAllRanges();
+    }
+    e.preventDefault(); getSelection().removeAllRanges();
+    rsel.b = idx; markRows(Math.min(rsel.a, rsel.b), Math.max(rsel.a, rsel.b));
   });
-  rowsEl.addEventListener('pointerup', () => {
+  const endRowDrag = () => {
     if (!rsel) return;
-    const r = rsel; rsel = null;
+    const r = rsel; rsel = null; rowsEl.classList.remove('selecting');
     if (!r.moved) return;
     skipClick = true; setTimeout(() => (skipClick = false), 300);
-    const lo = Math.min(r.a, r.b), hi = Math.max(r.a, r.b), dd = day(cur, true);
-    const n = dd.tasks.slice(lo, hi + 1).filter((t) => t.s || t.t).length;
-    if (!n) { markRows(); return; }
-    openWin('rowdel', {
-      title: '🗑 여러 줄 지우기', small: true,
-      html: `<p style="margin:0 0 10px">선택한 <b>${hi - lo + 1}줄</b>을 지울까? (할 일 ${n}개)</p>
-        <div class="btns"><button class="btn red" id="rd-ok">지우기</button><button class="btn" data-close>취소</button></div>`,
-      onClose: () => rowsEl.querySelectorAll('.rsel').forEach((x) => x.classList.remove('rsel')),
-      bind() {
-        $('rd-ok').addEventListener('click', () => { dd.tasks.splice(lo, hi - lo + 1); trimTasks(dd); touch(); closeWin(); renderTasks(); toast('지웠어'); });
-      },
-    });
-    rsel = { a: lo, b: hi, moved: true }; markRows(); rsel = null;
+    picked = { lo: Math.min(r.a, r.b), hi: Math.max(r.a, r.b) };
+    markRows(picked.lo, picked.hi);
+    const bar = $('rowbar');
+    bar.querySelector('b').textContent = picked.hi - picked.lo + 1;
+    bar.hidden = false;
+  };
+  rowsEl.addEventListener('pointerup', endRowDrag);
+  rowsEl.addEventListener('pointercancel', () => { rsel = null; rowsEl.classList.remove('selecting'); });
+  document.addEventListener('keydown', (e) => {
+    if (!picked || !back.hidden) return;
+    if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); deletePicked(); }
+    else if (e.key === 'Escape') clearPicked();
   });
-  rowsEl.addEventListener('pointercancel', () => { rsel = null; markRows(); });
+  document.addEventListener('pointerdown', (e) => { if (picked && !e.target.closest('#rowbar') && !e.target.closest('#task-rows')) clearPicked(); });
+  $('rowbar-del').addEventListener('click', deletePicked);
+  $('rowbar-cancel').addEventListener('click', clearPicked);
 
   $('task-rows').addEventListener('click', (e) => {
     const b = e.target.closest('[data-st]'); if (!b || skipClick) return;
