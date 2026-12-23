@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DAY · 채현의 하루</title>
+<meta name="theme-color" content="#f6f1e7">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav class="tabs" id="tabs">
+  <button data-tab="today" class="on">📒 오늘</button>
+  <button data-tab="y2027">🎯 2027</button>
+  <button data-tab="study">📚 공부</button>
+  <button data-tab="cert">📜 자격증</button>
+  <button data-tab="workout">🏋️ 운동</button>
+  <button data-tab="diet">🥗 식단</button>
+  <button data-tab="career">💼 진로</button>
+  <button data-tab="habit">🔥 습관</button>
+</nav>
+
+<main>
+<!-- ═════════════ 오늘 (플래너) ═════════════ -->
+<section id="today" class="panel on">
+  <div class="note">
+    <div class="spiral" aria-hidden="true"></div>
+    <div class="paper">
+
+      <div class="row-top">
+        <div class="cell date-cell">
+          <div class="lbl">YEAR / MONTH / DAY</div>
+          <input id="myline" class="myline" placeholder="# 오늘 나에게 한마디" maxlength="40">
+          <div class="date-line">
+            <button class="nav" id="prev" aria-label="이전 날">‹</button>
+            <span id="date-text" class="date-text"></span>
+            <button class="nav" id="next" aria-label="다음 날">›</button>
+            <button class="today-btn" id="go-today">오늘</button>
+          </div>
+        </div>
+        <div class="cell dday-cell">
+          <div class="lbl">D-DAY</div>
+          <div id="dday-num" class="dday-num"></div>
+          <select id="dday-sel" class="dday-sel" aria-label="D-day 고르기"></select>
+        </div>
+      </div>
+
+      <div class="row-top">
+        <div class="cell comment-cell">
+          <div class="lbl">COMMENT <button id="reroll" class="mini" title="다른 문장">↻</button></div>
+          <div id="quote" class="quote"></div>
+        </div>
+        <div class="cell total-cell">
+          <div class="lbl">TOTAL TIME</div>
+          <div id="total" class="total"></div>
+          <div id="breakdown" class="breakdown"></div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <button id="load-plan" class="pill">📥 계획 불러오기</button>
+        <span class="hint">✓칸 누르기: ▶ 진행 중 → ✔ 완료 → &gt; 내일로</span>
+      </div>
+
+      <div class="body">
+        <div class="tasks">
+          <div class="thead"><span class="c-sub">SUBJECT</span><span class="c-task">TASK</span><span class="c-st">✓</span></div>
+          <div id="task-rows"></div>
+        </div>
+        <div class="timetable">
+          <div class="thead"><span>TIME</span></div>
+          <div id="palette" class="palette"></div>
+          <div id="grid" class="grid"></div>
+        </div>
+      </div>
+
+      <div class="memo-wrap">
+        <div class="lbl">MEMO</div>
+        <textarea id="memo" class="memo" rows="5" placeholder="자유롭게 메모하기"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="cloud">
+    <span>☁️ 기록방</span>
+    <input id="room" placeholder="기록방 이름" autocomplete="off">
+    <button id="room-btn" class="pill">연결</button>
+    <span id="cloud-status" class="cloud-status">이 기기에만 저장 중</span>
+    <p class="cloud-help">폰이랑 노트북에서 <b>같은 이름</b>을 넣으면 기록이 이어져요. 이름을 아는 사람은 볼 수 있으니 남이 못 맞힐 이름으로.</p>
+  </div>
+</section>
+
+<!-- ═════════════ 2027 ═════════════ -->
+<section id="y2027" class="panel info">
+<h1>🎯 2027년 계획 (4단계)</h1>
+<p class="sub">기준: 2026.12.21 대화 · ⚠ = 2027 공고 전 추정, 공고 나오면 다시 확인</p>
+<table>
+<tr><th>단계</th><th>기간</th><th>핵심</th></tr>
+<tr><td>1. 성공 데이터 쌓기</td><td>1월</td><td>작은 마침표 9개 — "끝냈다" 경험</td></tr>
+<tr><td>2. 적성 탐색 (찍먹)</td><td>2~5월</td><td>한 달 한 테마, 결과물 1개 + "재밌었다/안 맞았다" 한 줄 → 5월에 주력 결정</td></tr>
+<tr><td>3. 집중 스프린트</td><td>6~11월</td><td>6~8월 코테, 9~11월 가계부 풀스택 (매주 결과물)</td></tr>
+<tr><td>4. 지속 가능한 환경</td><td>계속</td><td>GitHub 잔디 · 인증 스터디 · 일요일 10분 회고 · 말일 회고</td></tr>
+</table>
+
+<h2>1월 마침표 9개</h2>
+<ul class="check">
+<li>스피치 강의 패키지 완강 (1/31) — 1권 03~06 → 2권 → 3권 → 복습 15강</li>
+<li>『반도체 오디세이』 완독 (1/31, 동산도서관 전자책 추천)</li>
+<li>한국사 인강 완강 (1/28)</li>
+<li>정처기 교재 1회독 (1/28~31)</li>
+<li>백준 단계별 10단계까지, 실버5 (1/31)</li>
+<li>C 자료구조 3개 (스택·큐·연결 리스트) GitHub 커밋</li>
+<li>C++ STL 7개 정리 + 커밋</li>
+<li>프랑스어 기초 1단원 (발음·인사·숫자)</li>
+<li>홈트 24회 + 1월 측정 완료</li>
+</ul>
+
+<h2>월별</h2>
+<table>
+<tr><th>월</th><th>할 일</th></tr>
+<tr><td>1월</td><td>계절학기 (중간 12/30 · 기말 1/11) · KOICA 면접 1/8~9 · 한라산 1/26 · 읍사무소 1/29~</td></tr>
+<tr><td>2월</td><td>찍먹① Java · <b>한국사 2/13</b> · <b>정처기 필기 2/27</b> · 누적 150문제 · 책 『프로그래머의 뇌』 · 조절식 덤벨 · 점검(허리 64, 체지방 30%) · KOICA 출국 준비</td></tr>
+<tr><td>3월</td><td>KOICA 국내교육 → 출국 · 찍먹② Python · Java 콘솔 가계부 시작 · 오프라인 자료 미리 저장</td></tr>
+<tr><td>4월</td><td>찍먹③ UX (Figma로 현장 도구 화면 3장) · Java 가계부 완성 · AWS CP (온라인, 인터넷 되면)</td></tr>
+<tr><td>5월</td><td>결정의 달: 주력 언어(후보 C++) + 직무 방향 · HTML/CSS/JS · 인턴 자소서 공통본 · LG Aimers ⚠ · 점검(허리 62.5, 28.5%)</td></tr>
+<tr><td>6월</td><td>코테 스프린트 · JS+PWA 현장 도구 · SCPC·ACPC 예선 ⚠ · 인턴 지원 (산업은행·석유공사 ⚠)</td></tr>
+<tr><td>7월</td><td>골드5 (누적 280) · 7월 중순 귀국 · 신보 지원 ⚠~7/23 · SQLD 접수 ⚠ 7/26~30 · 몽골 (7월 말~8월 중, 날짜 미정)</td></tr>
+<tr><td>8월</td><td>헬스장 등록 · Spring+SQL · 포트폴리오 사이트 · 빅분기 필기 접수 ⚠ 8/3~7 · 동서발전 ⚠ · <b>SQLD 8/28 ⚠</b></td></tr>
+<tr><td>9월</td><td>인턴 시작 · <b>빅분기 필기 ⚠ 9월 초</b> · 정처기 실기 접수 9/21~24 · 가계부 API · 금융 AI 제출 ⚠ · 하이닉스 해커톤 접수</td></tr>
+<tr><td>10월</td><td>React 화면+로그인 · Docker+AWS · 골드4 · 빅분기 실기 접수</td></tr>
+<tr><td>11월</td><td><b>정처기 실기 10/30~11/19</b> · <b>리눅스 2차 ⚠ 11월 중순</b> · <b>빅분기 실기 ⚠ 11월 말</b> · 가계부 배포 · 골드3 · 점검(허리 60.5, 26.5%)</td></tr>
+<tr><td>12월</td><td>1년 회고 · 포트폴리오 업데이트 · AWS SAA/컴활(여유 시) · 토익 850 준비 시작 (2028.1~2 응시 → 복학 전 가산점)</td></tr>
+</table>
+<p class="sub">KOICA 불합격이면: 3~7월 국내 버전 (Python → HTML/JS → Spring·SQL → React), 정처기 실기 1회 앞당기기.</p>
+</section>
+
+<!-- ═════════════ 공부 ═════════════ -->
+<section id="study" class="panel info">
+<h1>📚 공부</h1>
+<h2>프로그래밍 언어 순서 (2026.12.17)</h2>
+<p>C (12~1월) → C++ (1월, STL) → Java (2) → Python (3~4) → HTML/CSS/JS (5~7) → Spring·SQL (8) → React·TS (9) → Docker·AWS (10) → 11~12월 새 언어 없음</p>
+<p class="sub">배우는 건 새 언어, 프로젝트는 앞에서 끝낸 언어로. 코테는 한 언어씩 끝내고 다음으로 (섞지 않기).</p>
+
+<h2>코테 (백준)</h2>
+<table>
+<tr><th>시점</th><th>누적</th><th>티어</th></tr>
+<tr><td>2027.01 말</td><td>약 90</td><td>실버5</td></tr>
+<tr><td>2027.04 말</td><td>약 200</td><td>실버1</td></tr>
+<tr><td>2027.07 말</td><td>약 280</td><td>골드5</td></tr>
+<tr><td>2027.12 말</td><td>약 400</td><td>골드3</td></tr>
+<tr><td>2028</td><td>600+</td><td>플래티넘 → 대회 수상 도전</td></tr>
+</table>
+<ul>
+<li>1문제 최대 40분. 막히면 힌트 (쉽게: 어느 줄인지 → 예시 입력 → 빈칸 코드), 틀린 건 노션 「코테 오답노트」</li>
+<li>풀이는 취업용 GitHub <b>chaen-k</b>에 매일 커밋 (잔디)</li>
+</ul>
+
+<h2>프로젝트 (월 1~2개)</h2>
+<ol>
+<li>취업용 GitHub + 코테 저장소</li><li>C 자료구조 (스택·큐·연결 리스트)</li><li>C++ STL 정리 저장소</li>
+<li>Java 콘솔 가계부 + 현장 리서치</li><li>Python 현장 기록 정리</li><li>오프라인 현장 도구 (JS+PWA)</li>
+<li>포트폴리오 사이트</li><li>가계부 API (Spring)</li><li>가계부 React 화면 + 로그인</li><li>가계부 배포 + 보안 (AWS)</li>
+</ol>
+<p class="sub">대표 3개: ① 가계부 풀스택 ② 카메룬 현장 도구 (UX 사례) ③ 반도체 공정 데이터 대시보드</p>
+
+<h2>계절학기 (벡터·행렬 + 미분방정식)</h2>
+<table>
+<tr><th>날짜</th><th>내용</th></tr>
+<tr><td>12/22~29</td><td>벡터 → 행렬 I (연립방정식) → II (랭크, <b>Quiz #1 12/24</b>) → III (행렬식) → IV (역행렬)</td></tr>
+<tr><td>12/30</td><td><b>중간고사</b></td></tr>
+<tr><td>12/31~1/8</td><td>미방 I~VI → 고계 I (<b>Quiz #2 1/6</b>) → 고계 II·III → 미정계수법·매개변수법 (1/8, 면접날)</td></tr>
+<tr><td>1/11</td><td><b>기말고사</b> · 1/12 성적 확인</td></tr>
+</table>
+
+<h2>스피치 · 책 · 외국어</h2>
+<ul>
+<li><b>흥버튼 스피치 패키지</b> (마이라이트): 1권 03~06 (44분) · 2권 08~20 · 3권 21~29 · 복습 15강 → 1/31 완강</li>
+<li><b>책</b>: 1월 『반도체 오디세이』(이승우) → 2월 『프로그래머의 뇌』 → 여름 이후 『칩 워』 (전부 동산도서관에 있음)</li>
+<li><b>영어</b>: 최상급 목표 · 토익 850 (2028.1~2, 복학 전 학교 가산점) → 950+ · 오픽 AL</li>
+<li><b>프랑스어</b>: A1 (KOICA 전, 하루 10분) → A2 → DELF B1 2028 → B2 2029 → C1 2031</li>
+<li>일본어 2028~ (N2 2030) · 스페인어 DELE B1 2030 · 중국어 HSK4 2031</li>
+<li><b>Figma</b>: 4월 현장 도구 화면 설계로 시작</li>
+</ul>
+</section>
+
+<!-- ═════════════ 자격증 ═════════════ -->
+<section id="cert" class="panel info">
+<h1>📜 자격증</h1>
+<p class="sub">A = 꼭 · B = 하면 좋음 · C = 여유 있을 때 · ⚠ = 2027 공고 전 추정 (2026 패턴)</p>
+<table>
+<tr><th>등급</th><th>자격증</th><th>시험</th><th>접수</th></tr>
+<tr><td>A</td><td><b>한국사 심화 제82회</b></td><td>2/13 (토)</td><td>1/12 10:00 ~ 1/19 17:00 (취소좌석 1/26~29)</td></tr>
+<tr><td>A</td><td><b>정보처리기사 필기</b></td><td>2/12~3/2 중 <b>2/27(토)</b></td><td>1/18~21 (첫날 오전!)</td></tr>
+<tr><td>A</td><td><b>SQLD</b></td><td>8/28 ⚠</td><td>7/26~30 ⚠ (해외에서)</td></tr>
+<tr><td>A</td><td><b>빅데이터분석기사 필기</b></td><td>9월 초 ⚠</td><td>8/3~7 ⚠</td></tr>
+<tr><td>A</td><td><b>정보처리기사 실기</b></td><td>10/30~11/19</td><td>9/21~24</td></tr>
+<tr><td>A</td><td><b>리눅스마스터 2급 2차</b></td><td>11월 중순 ⚠ (2026: 11/14)</td><td>10월 초 ⚠</td></tr>
+<tr><td>A</td><td><b>빅데이터분석기사 실기</b></td><td>11월 말 ⚠</td><td>10월 ⚠</td></tr>
+<tr><td>B</td><td>AWS Cloud Practitioner</td><td>온라인, 4월쯤</td><td>상시</td></tr>
+<tr><td>B</td><td>네트워크관리사 2급 실기</td><td>8월 회차 추천 ⚠</td><td>ICQA 확인</td></tr>
+<tr><td>B</td><td>AWS SAA · 컴활 1급</td><td>12월</td><td>상시</td></tr>
+<tr><td>B</td><td>PC정비사 2급 실기</td><td>2027.12 또는 2028.1~2</td><td>ICQA 확인</td></tr>
+<tr><td>C</td><td>한식조리기능사</td><td>상시</td><td></td></tr>
+</table>
+
+<h2>기한 주의</h2>
+<ul>
+<li><b>리눅스마스터 2차</b>: 1차 성적 공개일부터 2년 (약 2027.12) → 5월은 해외라 <b>11월이 사실상 마지막</b>. KAIT에서 1차 성적 공개일 꼭 확인</li>
+<li>네트워크관리사·PC정비사 실기: 필기 합격 2년 (약 2028.09)까지</li>
+<li>정처기 필기 합격은 2년 유효. 2027년부터 필기 4과목 80문항 (과목당 40점, 평균 60점)</li>
+<li>ADsP: 2027년엔 안 봄 (빅분기가 윗단계, 시기도 안 맞음)</li>
+</ul>
+
+<h2>2028년 이후</h2>
+<p>전기기사 · 산업안전기사 (법정 선임, 절대 안 뺌) · 정보통신기사 · 품질경영기사 · 투자자산운용사 · 신용분석사 · 한자 3급 · 전산응용기계제도 · 사진 · GTQ · 웹디자인 · AICE · 조리 나머지 · 정보보안기사 (2029) · 토익/오픽/PCCP/CPPG (졸업 직전)</p>
+<p class="sub">드래곤볼 8개: 정보처리 · 정보통신 · 산업안전 · 빅데이터분석 · 전기 · 정보보안 · 품질경영 기사 + 전산응용기계제도기능사</p>
+</section>
+
+<!-- ═════════════ 운동 ═════════════ -->
+<section id="workout" class="panel info">
+<h1>🏋️ 운동</h1>
+<p><b>목표 (2028.05)</b>: 허리 60~62 · 엉덩이 94+ · 체지방 약 25% · 체중 50~52kg — "쎄끈빠끈" 볼륨 슬림글램. 우선순위: 둔근 &gt; 코어 &gt; 등·어깨 &gt; 균형 &gt; 전신</p>
+
+<h2>내 유튜브 영상 (평일엔 잘라서)</h2>
+<table>
+<tr><th>영상</th><th>길이</th><th>평일</th><th>주말</th></tr>
+<tr><td>아침 운동</td><td>1:25:18</td><td>16:09~33:02 (상체 순환 + 허리, 17분)</td><td>전체</td></tr>
+<tr><td>아침 세수 후</td><td>14:05</td><td>전체</td><td>전체</td></tr>
+<tr><td>저녁 허벅지</td><td>47:07</td><td>월·수·금</td><td>토</td></tr>
+<tr><td>저녁 복근</td><td>56:56</td><td>화·목</td><td>—</td></tr>
+<tr><td>샤워 후</td><td>54:54</td><td>데콜테 0~9분 + 골반 교정 36:36~</td><td>얼굴(9:01~23:02) 빼고</td></tr>
+<tr><td>자기 전</td><td>37:39</td><td>전체</td><td>전체</td></tr>
+<tr><td>추가 운동</td><td>38:00</td><td>목 회복일 / 여유 있을 때</td><td></td></tr>
+</table>
+
+<h2>근력 홈트 (노션 「운동」)</h2>
+<table>
+<tr><th>요일</th><th>메뉴</th></tr>
+<tr><td>월</td><td>둔근 A: 힙쓰러스트 4×10~15 · RDL · 불가리안 · 사이드워크 · 어브덕션 · 데드버그</td></tr>
+<tr><td>화·토</td><td>상체: 인클라인 푸시업 · 원암 로우 · 숄더프레스 · 풀어파트 · Y-T · 버드독</td></tr>
+<tr><td>수</td><td>둔근 B + 가슴: 싱글레그 브릿지 · 리버스 런지 · 클램쉘 · 사이드 플랭크 · 무릎 푸시업</td></tr>
+<tr><td>목</td><td>회복: 걷기 30분</td></tr>
+<tr><td>금</td><td>둔근 C (고반복): 힙쓰러스트 3×20~25 · 사이드워크 · 어브덕션 · 클램쉘 · 프로그 펌프</td></tr>
+<tr><td>일</td><td>쉼 (교정 루틴만)</td></tr>
+</table>
+<p class="sub">교정 루틴: 흉추 신전 · 친 턱 · 벽 엔젤 · 풀어파트 · 90/90 호흡 · 골반 후방경사 · 숏풋 · 장요근 스트레칭. 걸음 9~10천 보.</p>
+
+<h2>측정</h2>
+<ul>
+<li>매주 월: 체중·허리·엉덩이 (아침 공복) · 체중은 매일 재고 주간 평균</li>
+<li>매달 7·21일: 사진 4장 · 10일: 둘레 + 자가검진 · 28일: 월말 정리</li>
+<li>점검: 2027.02 허리 64·체지방 30% → 05 62.5·28.5% → 11 60.5·26.5% → 2028.02 엉덩이 94</li>
+</ul>
+
+<h2>장비 · 단계</h2>
+<p>2월 조절식 덤벨 → 3월 케틀벨 12kg 검토 → <b>헬스장은 귀국 후 8월</b> (해외 기간엔 밴드). 목표: 덤벨 힙쓰러스트 20kg×12 → 바벨 60kg</p>
+</section>
+
+<!-- ═════════════ 식단 ═════════════ -->
+<section id="diet" class="panel info">
+<h1>🥗 식단 (조절형 저탄고지, 키토 아님)</h1>
+<table>
+<tr><th>단계</th><th>칼로리</th><th>탄단지</th></tr>
+<tr><td>감량</td><td>1,500~1,550</td><td>P100 · C100~120 · F65~70</td></tr>
+<tr><td>유지</td><td>1,750</td><td>P100 · C170 · F75</td></tr>
+<tr><td>근성장</td><td>1,850</td><td>P100 · C185 · F80</td></tr>
+</table>
+<p><b>2027 흐름</b>: 1~2월 감량1 (이사 주간·한라산 날 1,750) → 3월 유지 → 4~5월 감량2 → 6월 유지 → 7~9월 감량3 → 10월 유지 → 11월~ 근성장</p>
+<h2>원칙</h2>
+<ul class="check">
+<li>단백질 95~100g 매일 고정 (1~2끼여도 채우기)</li>
+<li>탄수는 운동 전후에 몰아서</li>
+<li>한 달 0.3~0.5kg 이하로 천천히 (가슴 지키기)</li>
+<li>극단적 다이어트 (디톡스·단식·덴마크) 금지</li>
+<li>물 2L · 수면 7시간 · 두유 1팩</li>
+</ul>
+<h2>좋아하는 것 / 싫어하는 것</h2>
+<p>👍 계란 · 두부 · 참치 · 닭고기 · 두유 · 바나나 · 밥 · 국물 · 매콤한 것 (불닭 대체 메뉴)<br>👎 샐러드만 · 맛없는 식단 · 냉동 혼합채소 찐 것</p>
+<h2>편의점</h2>
+<p>좋음: 무염 견과 · 반숙란 · 올리브유 참치 · 훈제연어 · 스트링치즈 · 무가당 그릭요거트 · 고단백 컵누들(+닭가슴살)<br>피하기: 버터구이 오징어 · 감자칩 · 튀김 · 당 높은 "고단백" 바</p>
+<h2>영양제 (매일)</h2>
+<p>멀티비타민 1 · 오메가3 (생선 주 2회 아니면 2캡슐) · 유산균 1 · 비타민C 3000 (나눠서) · 엘시스테인 1 · 글루타치온 · 루테인 2 (레티놀 날은 빼기) · 이틀에 1번: 레티놀, 마그네슘 (자기 전)</p>
+</section>
+
+<!-- ═════════════ 진로 ═════════════ -->
+<section id="career" class="panel info">
+<h1>💼 진로</h1>
+<p><b>기준</b>: 오래 꾸준히 많이 버는 것 (세후 월 400~500+)</p>
+<ol>
+<li><b>반도체 IT/SW</b> — SK하이닉스 IT·Solution SW, 삼성전자 DS SW개발</li>
+<li><b>금융 IT</b> — IBK기업은행 · 신용보증기금 · 은행 IT</li>
+<li>같이 지원: 한화에어로스페이스</li>
+</ol>
+<p class="sub">안전망: 전기기사·산업안전기사 설비/안전 직무 · ⚠ 9급 전산직 보험 유지 여부 미정 · 2029 싸피 vs 애플 아카데미 미정</p>
+
+<h2>학사 일정 (C안 확정 2026.12.17)</h2>
+<table>
+<tr><td>2027.1</td><td>계절학기 · KOICA 면접 · 한라산 · 읍사무소 (1/29~2/25)</td></tr>
+<tr><td>2027.3~7</td><td>KOICA 카메룬 ICT 해외봉사 (합격 시, 7월 중순 귀국)</td></tr>
+<tr><td>2027.7~8</td><td>몽골 여행 (날짜 미정)</td></tr>
+<tr><td>2027.9~2028.2</td><td>체험형 인턴 (이어 붙이기)</td></tr>
+<tr><td>2028.3</td><td>4-1 복학</td></tr>
+<tr><td>2029.8</td><td>졸업 → 대기업 공채</td></tr>
+</table>
+
+<h2>인턴 지원 (⚠ 2026 공고 기준)</h2>
+<ul>
+<li>6월: 산업은행 하반기 체험형 (6/24~7/9) · 석유공사 IT (6/30~7/8)</li>
+<li>7월: 신용보증기금 (7/9~23) · 주택금융공사 (7월, ~2/26, 부산)</li>
+<li>8월: 동서발전 (8/5~12, 울산, 10/12~1/12)</li>
+<li>9~10월: KISA · 한전원자력연료 전산 · 무역보험공사 · IBK 동계 디지털·IT</li>
+<li>미래내일 일경험: 최대 2회 · 8주 · 주 25시간 · ZOOM 면접 많음</li>
+</ul>
+
+<h2>학점</h2>
+<p>등급 과목 74학점 3.669 · C+ 7과목 재수강 시 A0까지 · 4.0 되려면 새 과목 30학점 평균 약 3.77</p>
+<p class="sub">초봉 추정: SK하이닉스 6,000~6,500만 · 삼성 DS 5,500~6,200만 · 한화에어로 5,800~6,100만 · IBK 5,777만 · 신보 5,384만</p>
+</section>
+
+<!-- ═════════════ 습관 ═════════════ -->
+<section id="habit" class="panel info">
+<h1>🔥 계획대로 사는 장치</h1>
+<p>퇴근 → 밥 → 유튜브 → 잠. 이건 의지 문제가 아니라 <b>밥 먹고 쉬는 순간</b>에 걸리는 고리야.</p>
+<ol>
+<li><b>순서 바꾸기</b>: 퇴근 → 운동복 → 저녁 운동 → 샤워 → 밥 → 책상. 아침에 매트랑 운동복 깔아 두기.</li>
+<li><b>유튜브 막기</b>: 스크린타임 → 앱 시간 제한 → YouTube 평일 5분. 암호는 다른 사람이 정하게. 운동 영상은 노트북으로.</li>
+<li><b>강제성</b>: 돈 거는 앱 (21:30 공부 인증) · 인증 친구 1명 · 열품타/캠스터디.</li>
+<li><b>목표 줄이기</b>: 퇴근 후 목표 = "백준 문제 페이지 열기". 힘든 날 최소 버전 = 코테 1문제 + 30분.</li>
+</ol>
+<h2>리듬</h2>
+<ul>
+<li>잠 7시간: 12월 0:00~7:00 · 1월 23:30~7:00</li>
+<li>일요일 밤 10분: 밀린 건 다음 주말로</li>
+<li>말일: "끝을 내봤나? 한 달 미친듯이 파봤나? 처음 해 본 게 있었나?"</li>
+<li>0인 날만 없게. 못 한 계획은 <b>&gt;</b> 로 내일 넘기기</li>
+</ul>
+</section>
+</main>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
