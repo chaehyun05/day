@@ -53,7 +53,9 @@
     if (!d && create) d = state.days[s] = { tasks: [], cells: {}, memo: '', q: null, total: '', u: 0 };
     return d;
   }
-  const events = () => (state.settings.events || DEFAULT_EVENTS).slice().sort((a, b) => a.date.localeCompare(b.date));
+  const DEF_CAT = Object.fromEntries(DEFAULT_EVENTS.map((x) => [x.id, x.cat]));
+  const events = () => (state.settings.events || DEFAULT_EVENTS).map((x) => ({ ...x, cat: x.cat || DEF_CAT[x.id] || '내 일정' })).sort((a, b) => a.date.localeCompare(b.date));
+  const catSelect = (v) => `<select class="cat">${EVENT_CATS.map((c) => `<option ${c === v ? 'selected' : ''}>${c}</option>`).join('')}</select>`;
   const quotes = () => (state.settings.quotes && state.settings.quotes.length ? state.settings.quotes : DEFAULT_QUOTES);
   function splitQuote(q) { const i = q.lastIndexOf('|'); return i < 0 ? [q.trim(), ''] : [q.slice(0, i).trim(), q.slice(i + 1).trim()]; }
   function colorOf(label) {
@@ -85,16 +87,27 @@
     $('dday-name').textContent = t.name; $('dday-name').classList.toggle('est', !!t.est);
   }
   function openDdayPicker() {
-    const list = events(), choice = state.settings.dday;
+    const list = events(), choice = state.settings.dday, today = parse(cur);
+    const target = ddayTarget();
+    let opened; try { opened = JSON.parse(localStorage.getItem('myday-ddopen') || 'null'); } catch {}
+    const isOpen = (c) => (opened ? opened.includes(c) : target && target.cat === c && parse(target.date) >= today);
+    const item = (x) => `<button data-dd="${esc(x.id)}" class="${choice === x.id ? 'on' : ''}"><span class="${x.est ? 'est' : ''}">${esc(x.name)}</span><small>${x.date.slice(2).replace(/-/g, '.')} (${DOW_KO[parse(x.date).getDay()]})</small></button>`;
+    const upcoming = list.filter((x) => parse(x.date) >= today), past = list.filter((x) => parse(x.date) < today);
+    const groups = EVENT_CATS.map((c) => [c, upcoming.filter((x) => x.cat === c)]).filter(([, xs]) => xs.length);
     openWin('dday', {
       title: '🎯 D-day 일정', small: true,
       html: `<div class="pick-list">
-        <button data-dd="auto" class="${choice === 'auto' ? 'on' : ''}">자동 (가장 가까운 일정)</button>
-        ${list.map((x) => `<button data-dd="${esc(x.id)}" class="${choice === x.id ? 'on' : ''}"><span class="${x.est ? 'est' : ''}">${esc(x.name)}</span><small>${x.date.slice(2).replace(/-/g, '.')} (${DOW_KO[parse(x.date).getDay()]})</small></button>`).join('')}
+        <button data-dd="auto" class="${choice === 'auto' ? 'on' : ''}"><span>자동 (가장 가까운 일정)</span></button>
+        ${groups.map(([c, xs]) => `<details class="fold" data-cat="${esc(c)}" ${isOpen(c) ? 'open' : ''}><summary><span>${CAT_ICON[c] || '📁'} ${esc(c)}</span><small>${xs.length}개 · 가장 가까운 ${xs[0].date.slice(5).replace('-', '/')}</small></summary><div class="fold-body">${xs.map(item).join('')}</div></details>`).join('')}
+        ${past.length ? `<details class="fold past" data-cat="__past" ${opened && opened.includes('__past') ? 'open' : ''}><summary><span>🗃️ 지난 일정</span><small>${past.length}개</small></summary><div class="fold-body">${past.reverse().map(item).join('')}</div></details>` : ''}
       </div>
       <div class="btns" style="margin-top:10px"><button class="btn dark" id="dd-add">+ 일정 추가</button><button class="btn" id="dd-cal">📅 달력에서 고치기</button></div>`,
       bind(body) {
         body.querySelectorAll('[data-dd]').forEach((b) => b.addEventListener('click', () => { state.settings.dday = b.dataset.dd; touchSettings(); renderDday(); closeWin(); }));
+        body.querySelectorAll('details.fold').forEach((d) => d.addEventListener('toggle', () => {
+          const open = [...body.querySelectorAll('details.fold[open]')].map((x) => x.dataset.cat);
+          try { localStorage.setItem('myday-ddopen', JSON.stringify(open)); } catch {}
+        }));
         $('dd-add').addEventListener('click', () => openAddEvent());
         $('dd-cal').addEventListener('click', () => openCalendar());
       },
@@ -622,16 +635,16 @@
     openWin('calday', {
       title: `${d.getMonth() + 1}월 ${d.getDate()}일 (${DOW_KO[d.getDay()]})`, small: true,
       html: `<div class="form">
-        <ul class="ev-list" id="cd-list">${mine.map((x) => `<li data-id="${esc(x.id)}"><input class="nm" value="${esc(x.name)}"><input type="date" value="${x.date}"><label class="estc" title="공고 전 추정"><input type="checkbox" ${x.est ? 'checked' : ''}>추정</label><button class="btn red" data-del>삭제</button></li>`).join('') || ''}</ul>
+        <ul class="ev-list" id="cd-list">${mine.map((x) => `<li data-id="${esc(x.id)}"><input class="nm" value="${esc(x.name)}"><input type="date" value="${x.date}">${catSelect(x.cat)}<label class="estc" title="공고 전 추정"><input type="checkbox" ${x.est ? 'checked' : ''}>추정</label><button class="btn red" data-del>삭제</button></li>`).join('') || ''}</ul>
         <div class="btns"><button class="btn" id="cd-new">+ 이 날 일정 추가</button><button class="btn dark" id="cd-save">💾 저장</button></div>
         <div class="btns"><button class="btn" id="cd-go">📒 이 날 플래너 열기</button><button class="btn" id="cd-back">← 달력</button></div>
       </div>`,
       bind() {
         const list = $('cd-list');
         list.addEventListener('click', (e) => { if (e.target.closest('[data-del]')) e.target.closest('li').remove(); });
-        $('cd-new').addEventListener('click', () => { list.insertAdjacentHTML('beforeend', `<li data-id="e${Date.now().toString(36)}"><input class="nm" placeholder="일정 이름"><input type="date" value="${s}"><label class="estc"><input type="checkbox">추정</label><button class="btn red" data-del>삭제</button></li>`); list.lastElementChild.querySelector('.nm').focus(); });
+        $('cd-new').addEventListener('click', () => { list.insertAdjacentHTML('beforeend', `<li data-id="e${Date.now().toString(36)}"><input class="nm" placeholder="일정 이름"><input type="date" value="${s}">${catSelect('내 일정')}<label class="estc"><input type="checkbox">추정</label><button class="btn red" data-del>삭제</button></li>`); list.lastElementChild.querySelector('.nm').focus(); });
         $('cd-save').addEventListener('click', () => {
-          const edited = [...list.children].map((li) => ({ id: li.dataset.id, name: li.querySelector('.nm').value.trim(), date: li.querySelector('[type=date]').value, est: li.querySelector('[type=checkbox]').checked })).filter((x) => x.name && x.date);
+          const edited = [...list.children].map((li) => ({ id: li.dataset.id, name: li.querySelector('.nm').value.trim(), date: li.querySelector('[type=date]').value, cat: li.querySelector('.cat').value, est: li.querySelector('[type=checkbox]').checked })).filter((x) => x.name && x.date);
           const rest = (state.settings.events || DEFAULT_EVENTS).filter((x) => x.date !== s);
           state.settings.events = [...rest, ...edited]; state.settings.evSeen = state.settings.evSeen || DEFAULT_EVENTS.map((x) => x.id); touchSettings(); renderDday();
           toast('일정 저장했어'); calYM = [d.getFullYear(), d.getMonth()]; openWin('calendar', { title: '📅 달력', html: '<div id="cal-wrap"></div>', bind: renderCal });
@@ -649,6 +662,7 @@
       html: `<div class="form">
         <label>이름<input id="ev-name" placeholder="예: 정처기 필기" autocomplete="off"></label>
         <label>날짜<input id="ev-date" type="date" value="${cur}"></label>
+        <label>테마<select id="ev-cat">${EVENT_CATS.map((c) => `<option ${c === '내 일정' ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
         <div class="btns"><button class="btn dark" id="ev-ok">추가</button><button class="btn" data-close>취소</button></div>
         <p class="sub">추가한 일정은 D-day 목록이랑 달력에 나와. 고치거나 지우는 건 ⚙️ 설정에서.</p>
       </div>`,
@@ -658,7 +672,7 @@
           const name = $('ev-name').value.trim(), date = $('ev-date').value;
           if (!name || !date) return toast('이름이랑 날짜를 넣어 줘');
           const id = 'e' + Date.now().toString(36);
-          state.settings.events = [...(state.settings.events || DEFAULT_EVENTS), { id, name, date }];
+          state.settings.events = [...(state.settings.events || DEFAULT_EVENTS), { id, name, date, cat: $('ev-cat').value }];
           state.settings.evSeen = state.settings.evSeen || DEFAULT_EVENTS.map((x) => x.id);
           state.settings.dday = id; touchSettings();
           closeWin(); renderDday(); toast('일정 추가했어');
@@ -687,7 +701,7 @@
           <div class="btns"><button class="btn dark" id="q-save">💾 명언 저장</button><button class="btn" id="q-reset">기본 명언으로</button></div>
         </div>
         <h2>일정 (D-day · 달력)</h2>
-        <ul class="ev-list" id="ev-list">${evs.map((x) => `<li data-id="${esc(x.id)}"><input class="nm" value="${esc(x.name)}"><input type="date" value="${x.date}"><label class="estc" title="공고 전 추정"><input type="checkbox" ${x.est ? 'checked' : ''}>추정</label><button class="btn red" data-del>삭제</button></li>`).join('')}</ul>
+        <ul class="ev-list" id="ev-list">${evs.slice().sort((a, b) => EVENT_CATS.indexOf(a.cat) - EVENT_CATS.indexOf(b.cat) || a.date.localeCompare(b.date)).map((x) => `<li data-id="${esc(x.id)}"><input class="nm" value="${esc(x.name)}"><input type="date" value="${x.date}">${catSelect(x.cat)}<label class="estc" title="공고 전 추정"><input type="checkbox" ${x.est ? 'checked' : ''}>추정</label><button class="btn red" data-del>삭제</button></li>`).join('')}</ul>
         <div class="btns"><button class="btn" id="ev-new">+ 일정 추가</button><button class="btn dark" id="ev-save">💾 일정 저장</button><button class="btn" id="ev-def">기본 일정으로</button></div>
       </div>`,
       bind() {
@@ -708,11 +722,11 @@
         const list = $('ev-list');
         list.addEventListener('click', (e) => { if (e.target.closest('[data-del]')) e.target.closest('li').remove(); });
         $('ev-new').addEventListener('click', () => {
-          list.insertAdjacentHTML('beforeend', `<li data-id="e${Date.now().toString(36)}"><input class="nm" placeholder="이름"><input type="date" value="${cur}"><label class="estc"><input type="checkbox">추정</label><button class="btn red" data-del>삭제</button></li>`);
+          list.insertAdjacentHTML('beforeend', `<li data-id="e${Date.now().toString(36)}"><input class="nm" placeholder="이름"><input type="date" value="${cur}">${catSelect('내 일정')}<label class="estc"><input type="checkbox">추정</label><button class="btn red" data-del>삭제</button></li>`);
           list.lastElementChild.querySelector('.nm').focus();
         });
         $('ev-save').addEventListener('click', () => {
-          const out = [...list.children].map((li) => ({ id: li.dataset.id, name: li.querySelector('.nm').value.trim(), date: li.querySelector('[type=date]').value, est: li.querySelector('[type=checkbox]').checked })).filter((x) => x.name && x.date);
+          const out = [...list.children].map((li) => ({ id: li.dataset.id, name: li.querySelector('.nm').value.trim(), date: li.querySelector('[type=date]').value, cat: li.querySelector('.cat').value, est: li.querySelector('[type=checkbox]').checked })).filter((x) => x.name && x.date);
           state.settings.events = out; state.settings.evSeen = DEFAULT_EVENTS.map((x) => x.id); touchSettings(); renderDday(); toast(`일정 ${out.length}개 저장`);
         });
         $('ev-def').addEventListener('click', () => { if (!window.confirm('기본 일정으로 되돌릴까?')) return; state.settings.events = null; touchSettings(); renderDday(); openSettings(); });

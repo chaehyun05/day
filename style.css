@@ -345,3 +345,15 @@ li:hover > .addp, tr:hover .addp, .addp:hover { opacity: 1; }
   .cal .ev { font-size: 10px; letter-spacing: -.3px; -webkit-line-clamp: 3; word-break: keep-all; overflow-wrap: anywhere; text-overflow: clip; }
   .cal .d { min-height: 66px; }
 }
+
+/* ── v11: D-day 일정 테마별 폴더 ── */
+.fold { border: 1px solid var(--line2); border-radius: 10px; background: #fff; overflow: hidden; }
+.fold summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 10px; font-weight: 700; font-size: 17px; background: #faf6ee; }
+.fold summary::-webkit-details-marker { display: none; }
+.fold summary::after { content: '+'; color: var(--soft); font-weight: 400; margin-left: 4px; }
+.fold[open] summary::after { content: '−'; }
+.fold summary small { color: var(--soft); font-weight: 400; font-size: 13px; margin-left: auto; }
+.fold-body { display: grid; gap: 4px; padding: 6px; }
+.fold.past summary { background: #f3f0e9; color: var(--soft); }
+.ev-list li .cat { border: 1px solid var(--line2); border-radius: 6px; background: #fff; font-size: 13px; padding: 1px 2px; flex: 0 0 auto; max-width: 84px; }
+@media (max-width: 560px) { .ev-list li { flex-wrap: wrap; } .ev-list li .nm { flex-basis: 100%; } }
