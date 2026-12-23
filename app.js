@@ -234,7 +234,7 @@
     if (!picked) return;
     const dd = day(cur, true);
     dd.tasks.splice(picked.lo, picked.hi - picked.lo + 1); trimTasks(dd); touch();
-    clearPicked(); renderTasks(); toast('지웠어');
+    clearPicked(); renderTasks(); toast('깨끗하게 비웠어');
   }
   rowsEl.addEventListener('pointerdown', (e) => {
     const row = e.target.closest('.trow'); if (!row) return;
@@ -291,7 +291,7 @@
         if (k >= 0) nd.tasks[k] = item; else nd.tasks.push(item);
         nd.u = Date.now();
       }
-      toast('내일 할 일로 넘겼어 →');
+      toast('내일의 나에게 맡겨 뒀어 →');
     }
     touch(); renderTasks();
   });
@@ -329,7 +329,7 @@
     }
     touch(); renderTasks();
     const d = parse(cur);
-    toast(added ? `${d.getMonth() + 1}/${d.getDate()} 계획 ${added}개 불러왔어` : '이미 다 들어 있어');
+    toast(added ? `${d.getMonth() + 1}/${d.getDate()}의 계획 ${added}개를 옮겨 적었어` : '이미 다 적혀 있어');
   });
 
   // ───────── 시간표 (드래그: 빈칸 = 추가, 칠한 칸 = 삭제) ─────────
@@ -385,7 +385,7 @@
   function endDrag() {
     if (!drag) return;
     const d = drag; drag = null;
-    if (d.mode === 'del') { setRange(d.a, d.b, null); touch(); renderGrid(); toast('지웠어'); }
+    if (d.mode === 'del') { setRange(d.a, d.b, null); touch(); renderGrid(); toast('깨끗하게 비웠어'); }
     else openPicker(d.a, d.b);
   }
   grid.addEventListener('pointerup', endDrag);
@@ -576,7 +576,7 @@
           const dd = day(cur, true), item = { s: sub, t: text, st: '' };
           const k = dd.tasks.findIndex((x) => !x.s && !x.t);
           if (k >= 0) dd.tasks[k] = item; else dd.tasks.push(item);
-          touch(); renderTasks(); toast('오늘 할 일에 추가했어');
+          touch(); renderTasks(); toast('오늘 페이지에 적어 뒀어 ✍️');
         };
         const decorate = () => {
           $('plan-body').querySelectorAll('li, tr').forEach((el) => {
@@ -603,7 +603,7 @@
           $('w-save').addEventListener('click', () => {
             state.settings.info[tab] = body.innerHTML; touchSettings();
             body.contentEditable = 'false'; $('win-body').classList.remove('editing');
-            $('win-tools').innerHTML = ''; toast('저장했어'); openPlans(tab);
+            $('win-tools').innerHTML = ''; toast('잘 간직해 둘게'); openPlans(tab);
           });
           $('w-reset').addEventListener('click', () => {
             if (!window.confirm('처음 내용으로 되돌릴까?')) return;
@@ -686,22 +686,22 @@
     const bars = Object.entries(bySub).sort((a, b) => b[1][1] - a[1][1]).map(([k, [dn, tt]]) => {
       const p = Math.round((dn / tt) * 100);
       return `<div class="hbar" style="--c:${colorOf(k)}"><span class="nm" title="${esc(k)}">${esc(k)}</span><span class="track"><span class="fill" style="width:${p}%"></span></span><span class="pct">${p}%</span><span class="cnt">${dn}/${tt}</span></div>`;
-    }).join('') || '<p class="sub">이 달에 적은 할 일이 아직 없어.</p>';
+    }).join('') || '<p class="sub">아직 이 달의 첫 페이지가 비어 있어. 오늘 한 줄부터 적어 보자.</p>';
 
     const wrap = $('stat-wrap');
     wrap.innerHTML = `<div class="cal-head"><button id="st-p">‹</button><b>${y}년 ${m + 1}월</b><button id="st-n">›</button></div>
       <div class="stats">
-        <div class="stat"><b>${rate}%</b><span>전체 달성률</span></div>
-        <div class="stat"><b>${done}<small>/${all}</small></b><span>완료한 할 일</span></div>
-        <div class="stat"><b>${avgPct}%</b><span>하루 평균 달성률</span></div>
-        <div class="stat"><b>${fullDays}일</b><span>다 끝낸 날 (100%)</span></div>
-        <div class="stat"><b>${cur2}일</b><span>지금 연속 (최고 ${best}일)</span></div>
-        <div class="stat"><b>${hm(totalMin)}</b><span>총 공부 시간</span></div>
+        <div class="stat"><b>${rate}%</b><span>이번 달, 해낸 만큼</span></div>
+        <div class="stat"><b>${done}<small>/${all}</small></b><span>지워 낸 할 일</span></div>
+        <div class="stat"><b>${avgPct}%</b><span>하루하루의 평균</span></div>
+        <div class="stat"><b>${fullDays}일</b><span>마침표 찍은 날</span></div>
+        <div class="stat"><b>${cur2}일</b><span>멈추지 않은 날 · 최고 ${best}일</span></div>
+        <div class="stat"><b>${hm(totalMin)}</b><span>책상 앞에 쌓은 시간</span></div>
       </div>
-      <div class="scard"><div class="sc-head"><h3>${pctMode ? '그날 할 일 중 몇 % 끝냈나' : '하루에 몇 개 체크했나'}</h3><span class="seg"><button data-sm="pct" class="${pctMode ? 'on' : ''}">달성률 %</button><button data-sm="cnt" class="${pctMode ? '' : 'on'}">개수</button></span></div>
-        <p class="sub" style="margin:0 0 4px">${pctMode ? '할 일을 적게 적은 날도 다 끝냈으면 100%. 꽉 찬 점 = 다 끝낸 날 · 할 일을 안 적은 날은 비워 둬' : '주황 = 완료한 할 일 · 점선 = 그날 적은 할 일'}</p><div class="scroll">${sv}</div></div>
-      <div class="scard"><h3>하루 공부 시간</h3><div class="scroll">${sb}</div></div>
-      <div class="scard"><h3>과목별 달성률</h3>${bars}</div>`;
+      <div class="scard"><div class="sc-head"><h3>${pctMode ? '오늘의 나는 얼마나 해냈을까' : '하루하루 지워 낸 할 일'}</h3><span class="seg"><button data-sm="pct" class="${pctMode ? 'on' : ''}">달성률 %</button><button data-sm="cnt" class="${pctMode ? '' : 'on'}">개수</button></span></div>
+        <p class="sub" style="margin:0 0 4px">${pctMode ? '조금만 적은 날도, 다 해냈다면 100%야. 꽉 찬 점은 마침표를 찍은 날, 빈자리는 쉬어 간 날.' : '주황은 해낸 것, 점선은 그날 해 보고 싶었던 것.'}</p><div class="scroll">${sv}</div></div>
+      <div class="scard"><h3>책상 앞에 머문 시간</h3><p class="sub" style="margin:0 0 4px">한 칸 한 칸이 나중의 나를 만들어.</p><div class="scroll">${sb}</div></div>
+      <div class="scard"><h3>과목마다 쌓인 마음</h3><p class="sub" style="margin:0 0 4px">조금씩 가까워지고 있어.</p>${bars}</div>`;
     wrap.querySelectorAll('[data-sm]').forEach((b) => (b.onclick = () => { statMode = b.dataset.sm; try { localStorage.setItem('myday-statmode', statMode); } catch {} renderStats(); }));
     $('st-p').onclick = () => { statYM = m === 0 ? [y - 1, 11] : [y, m - 1]; renderStats(); };
     $('st-n').onclick = () => { statYM = m === 11 ? [y + 1, 0] : [y, m + 1]; renderStats(); };
@@ -758,7 +758,7 @@
           const edited = [...list.children].map((li) => ({ id: li.dataset.id, name: li.querySelector('.nm').value.trim(), date: li.querySelector('[type=date]').value, cat: li.querySelector('.cat').value, est: li.querySelector('[type=checkbox]').checked })).filter((x) => x.name && x.date);
           const rest = (state.settings.events || DEFAULT_EVENTS).filter((x) => x.date !== s);
           state.settings.events = [...rest, ...edited]; state.settings.evSeen = state.settings.evSeen || DEFAULT_EVENTS.map((x) => x.id); touchSettings(); renderDday();
-          toast('일정 저장했어'); calYM = [d.getFullYear(), d.getMonth()]; openWin('calendar', { title: '📅 달력', html: '<div id="cal-wrap"></div>', bind: renderCal });
+          toast('일정을 정리해 뒀어'); calYM = [d.getFullYear(), d.getMonth()]; openWin('calendar', { title: '📅 달력', html: '<div id="cal-wrap"></div>', bind: renderCal });
         });
         $('cd-go').addEventListener('click', () => { closeWin(); go(s); window.scrollTo(0, 0); });
         $('cd-back').addEventListener('click', () => { calYM = [d.getFullYear(), d.getMonth()]; openWin('calendar', { title: '📅 달력', html: '<div id="cal-wrap"></div>', bind: renderCal }); });
@@ -786,7 +786,7 @@
           state.settings.events = [...(state.settings.events || DEFAULT_EVENTS), { id, name, date, cat: $('ev-cat').value }];
           state.settings.evSeen = state.settings.evSeen || DEFAULT_EVENTS.map((x) => x.id);
           state.settings.dday = id; touchSettings();
-          closeWin(); renderDday(); toast('일정 추가했어');
+          closeWin(); renderDday(); toast('달력에 새 약속이 생겼어 📌');
         });
       },
     });
