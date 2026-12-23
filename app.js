@@ -38,8 +38,48 @@
   }
   function load() { try { const d = JSON.parse(localStorage.getItem(LS)); if (d && d.kind === 'myday') return fix(d); } catch {} return fix(blank()); }
   function persist() { try { localStorage.setItem(LS, JSON.stringify(state)); } catch {} cloud.queue(); }
-  function touch(s = cur) { day(s, true).u = Date.now(); persist(); }
-  function touchSettings() { state.su = Date.now(); persist(); }
+  function touch(s = cur) { day(s, true).u = Date.now(); record(); persist(); }
+  function touchSettings() { state.su = Date.now(); record(); persist(); }
+
+  // ───────── 되돌리기 (Ctrl+Z) / 다시 하기 (Ctrl+Shift+Z, Ctrl+Y) ─────────
+  const undoStack = [], redoStack = [];
+  let stable = JSON.stringify(state), burst = null;
+  function record() {                       // 연속 입력은 0.7초 단위로 한 번에 묶어서 저장
+    if (!burst) { undoStack.push(stable); if (undoStack.length > 150) undoStack.shift(); redoStack.length = 0; }
+    clearTimeout(burst); burst = setTimeout(settle, 700);
+  }
+  function settle() { clearTimeout(burst); burst = null; stable = JSON.stringify(state); }
+  function restore(snap) {
+    const before = state, next = fix(JSON.parse(snap)), now = Date.now();
+    for (const k of new Set([...Object.keys(before.days), ...Object.keys(next.days)])) {
+      const a = before.days[k], b = next.days[k];
+      if (JSON.stringify(a) === JSON.stringify(b)) continue;
+      next.days[k] = b || { tasks: [], cells: {}, memo: '', q: null, total: '', u: 0 };
+      next.days[k].u = now;                 // 다른 기기와 맞출 때 되돌린 쪽이 이기도록
+    }
+    if (JSON.stringify(before.settings) !== JSON.stringify(next.settings)) next.su = now;
+    state = next; stable = JSON.stringify(state);
+    try { localStorage.setItem(LS, JSON.stringify(state)); } catch {}
+    cloud.queue(); renderAll();
+  }
+  function undo() {
+    if (burst) settle();
+    if (!undoStack.length) return toast('더 되돌릴 게 없어');
+    redoStack.push(JSON.stringify(state)); restore(undoStack.pop()); toast('↶ 되돌렸어');
+  }
+  function redo() {
+    if (burst) settle();
+    if (!redoStack.length) return toast('다시 할 게 없어');
+    undoStack.push(JSON.stringify(state)); restore(redoStack.pop()); toast('↷ 다시 했어');
+  }
+  document.addEventListener('keydown', (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (!['z', 'y'].includes(k)) return;
+    if (!$('win-back').hidden && e.target.closest?.('.win')) return;   // 창 안(명언·계획 수정 등)은 글자 되돌리기 그대로
+    e.preventDefault();
+    if (k === 'y' || (k === 'z' && e.shiftKey)) redo(); else undo();
+  });
 
   function pad(n) { return String(n).padStart(2, '0'); }
   function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
@@ -904,7 +944,7 @@
       }
       if ((remote.su || 0) > (state.su || 0)) { state.settings = remote.settings; state.su = remote.su; res.changedLocal = true; }
       else if ((state.su || 0) > (remote.su || 0)) res.localNewer = true;
-      if (res.changedLocal) { fix(state); try { localStorage.setItem(LS, JSON.stringify(state)); } catch {} }
+      if (res.changedLocal) { fix(state); try { localStorage.setItem(LS, JSON.stringify(state)); } catch {} stable = JSON.stringify(state); }
       return res;
     }
     async function read() {
