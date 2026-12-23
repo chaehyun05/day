@@ -292,3 +292,10 @@ main { max-width: 860px; margin: 0 auto; padding: 12px 10px 40px; }
   .topbar { gap: 6px; padding: 8px 6px; }
   .topbar button { font-size: 15px; padding: 5px 12px; gap: 4px; }
 }
+
+/* ── v5: D-day 일정 이름은 D-DAY 글자 옆에 같은 크기·연한 색 ── */
+.lbl .dday-name { border: 0; background: none; padding: 0; margin: 0; max-width: none; font-family: system-ui, sans-serif; font-size: 10px; font-weight: 400; letter-spacing: .04em; color: #bdb6a8; text-align: left; border-radius: 0; }
+.lbl .dday-name:hover { color: var(--soft); }
+/* 화살표: 노트 왼쪽·오른쪽 끝에 딱 붙게 */
+.side-nav.left { left: max(2px, calc(50% - 430px - 36px)); }
+.side-nav.right { right: max(2px, calc(50% - 430px - 36px)); }
