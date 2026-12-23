@@ -615,7 +615,7 @@
   }
 
   // ───────── 📊 기록 (habit-tracker 스타일) ─────────
-  let statYM = null;
+  let statYM = null, statMode = (() => { try { return localStorage.getItem('myday-statmode') || 'pct'; } catch { return 'pct'; } })();
   function minutesOf(dd) {
     if (!dd) return 0;
     if (dd.total) { const h = /(\d+(?:\.\d+)?)\s*[Hh시]/.exec(dd.total), m = /(\d+)\s*[Mm분]/.exec(dd.total); const v = (h ? +h[1] * 60 : 0) + (m ? +m[1] : 0); if (v) return v; }
@@ -641,31 +641,33 @@
     const done = seen.reduce((a, b) => a + b, 0), all = seenT.reduce((a, b) => a + b, 0);
     const rate = all ? Math.round((done / all) * 100) : 0;
     const daysWith = seenT.filter((x) => x).length;
-    const avg = daysWith ? done / daysWith : 0;
+    const pcts = seen.map((v, i) => (seenT[i] ? Math.round((v / seenT[i]) * 100) : null));
+    const avgPct = daysWith ? Math.round(pcts.filter((x) => x !== null).reduce((a, b) => a + b, 0) / daysWith) : 0;
+    const fullDays = pcts.filter((x) => x === 100).length;
     let best = 0, run = 0; seen.forEach((c) => { run = c > 0 ? run + 1 : 0; best = Math.max(best, run); });
     let cur2 = 0; for (let k = seen.length - 1; k >= 0 && seen[k] > 0; k--) cur2++;
     const totalMin = mins.slice(0, lastDay || n).reduce((a, b) => a + b, 0);
     const hm = (v) => `${Math.floor(v / 60)}h${v % 60 ? ' ' + (v % 60) + 'm' : ''}`;
 
-    // 꺾은선: 하루에 몇 개 체크했나
-    const H = Math.max(3, ...seen, ...seenT);
-    const bw = 22, padL = 28, padB = 26, padT = 14, ch = 160, W = padL + n * bw + 6, Ht = padT + ch + padB;
+    // 꺾은선: 달성률(%) 또는 개수
+    const pctMode = statMode === 'pct';
+    const H = pctMode ? 100 : Math.max(3, ...seen, ...seenT);
+    const bw = 22, padL = 44, padB = 26, padT = 18, ch = 160, W = padL + n * bw + 6, Ht = padT + ch + padB;
     const yv = (v) => padT + ch - (v / H) * ch, cx = (i) => padL + i * bw + bw / 2;
     let sv = `<svg viewBox="0 0 ${W} ${Ht}" width="${W}" height="${Ht}" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" stroke="#e07a5f" stroke-width="1.4"/></pattern></defs>`;
-    const step = H <= 6 ? 1 : H <= 12 ? 2 : Math.ceil(H / 6);
-    for (let v = 0; v <= H; v += step) sv += `<line x1="${padL}" x2="${W}" y1="${yv(v)}" y2="${yv(v)}" stroke="#d9d2c3" stroke-dasharray="${v ? '2 3' : '0'}"/><text x="${padL - 6}" y="${yv(v) + 5}" text-anchor="end" font-size="14">${v}</text>`;
-    if (seen.length) {
-      const tl = seenT.map((v, i) => (i ? 'L' : 'M') + cx(i) + ' ' + yv(v)).join(' ');
-      sv += `<path d="${tl}" fill="none" stroke="#b9b1a2" stroke-width="1.6" stroke-dasharray="4 4"/>`;
-      const pts = seen.map((v, i) => [cx(i), yv(v)]);
+    const step = pctMode ? 25 : H <= 6 ? 1 : H <= 12 ? 2 : Math.ceil(H / 6);
+    for (let v = 0; v <= H; v += step) sv += `<line x1="${padL}" x2="${W}" y1="${yv(v)}" y2="${yv(v)}" stroke="#d9d2c3" stroke-dasharray="${v ? '2 3' : '0'}"/><text x="${padL - 6}" y="${yv(v) + 5}" text-anchor="end" font-size="14">${v}${pctMode ? '%' : ''}</text>`;
+    const vals = pctMode ? pcts : seen;
+    if (!pctMode && seen.length) sv += `<path d="${seenT.map((v, i) => (i ? 'L' : 'M') + cx(i) + ' ' + yv(v)).join(' ')}" fill="none" stroke="#b9b1a2" stroke-width="1.6" stroke-dasharray="4 4"/>`;
+    const pts = vals.map((v, i) => (v === null ? null : [cx(i), yv(v), v, i])).filter(Boolean);
+    if (pts.length) {
       const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0] + ' ' + p[1]).join(' ');
       sv += `<path d="${line} L${pts[pts.length - 1][0]} ${yv(0)} L${pts[0][0]} ${yv(0)} Z" fill="url(#hatch)" opacity=".5"/>`;
       sv += `<path d="${line}" fill="none" stroke="#e07a5f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`;
-      const peak = Math.max(...seen);
-      pts.forEach((p, i) => {
-        const v = seen[i], last = i === pts.length - 1;
-        sv += `<circle cx="${p[0]}" cy="${p[1]}" r="${last ? 5 : 3.4}" fill="${last ? '#e07a5f' : '#fdfbf5'}" stroke="#e07a5f" stroke-width="1.8"><title>${i + 1}일: ${v}/${seenT[i]}개</title></circle>`;
-        if (last || (v === peak && seen.indexOf(v) === i && v > 0)) sv += `<text x="${p[0]}" y="${p[1] - 10}" text-anchor="middle" font-size="15" style="fill:#34332f">${v}개</text>`;
+      pts.forEach((p, k) => {
+        const [x, yy, v, i] = p, last = k === pts.length - 1, full = pctMode && v === 100;
+        sv += `<circle cx="${x}" cy="${yy}" r="${last ? 5 : full ? 4.2 : 3.4}" fill="${last || full ? '#e07a5f' : '#fdfbf5'}" stroke="#e07a5f" stroke-width="1.8"><title>${i + 1}일: ${seen[i]}/${seenT[i]}개 (${pcts[i]}%)</title></circle>`;
+        if (last) sv += `<text x="${x}" y="${yy - 10}" text-anchor="middle" font-size="15" style="fill:#34332f">${pctMode ? v + '%' : v + '개'}</text>`;
       });
     }
     for (let k = 1; k <= n; k++) if (k === 1 || k % 5 === 0 || (isNowMonth && k === now.getDate())) sv += `<text x="${cx(k - 1)}" y="${Ht - 6}" text-anchor="middle" font-size="14" ${isNowMonth && k === now.getDate() ? 'style="fill:#e07a5f;font-weight:700"' : ''}>${k}</text>`;
@@ -689,15 +691,18 @@
     const wrap = $('stat-wrap');
     wrap.innerHTML = `<div class="cal-head"><button id="st-p">‹</button><b>${y}년 ${m + 1}월</b><button id="st-n">›</button></div>
       <div class="stats">
-        <div class="stat"><b>${rate}%</b><span>체크 달성률</span></div>
+        <div class="stat"><b>${rate}%</b><span>전체 달성률</span></div>
         <div class="stat"><b>${done}<small>/${all}</small></b><span>완료한 할 일</span></div>
-        <div class="stat"><b>${avg.toFixed(1)}</b><span>하루 평균 체크</span></div>
+        <div class="stat"><b>${avgPct}%</b><span>하루 평균 달성률</span></div>
+        <div class="stat"><b>${fullDays}일</b><span>다 끝낸 날 (100%)</span></div>
         <div class="stat"><b>${cur2}일</b><span>지금 연속 (최고 ${best}일)</span></div>
         <div class="stat"><b>${hm(totalMin)}</b><span>총 공부 시간</span></div>
       </div>
-      <div class="scard"><h3>하루에 몇 개 체크했나</h3><p class="sub" style="margin:0 0 4px">주황 = 완료한 할 일 · 점선 = 그날 적은 할 일</p><div class="scroll">${sv}</div></div>
+      <div class="scard"><div class="sc-head"><h3>${pctMode ? '그날 할 일 중 몇 % 끝냈나' : '하루에 몇 개 체크했나'}</h3><span class="seg"><button data-sm="pct" class="${pctMode ? 'on' : ''}">달성률 %</button><button data-sm="cnt" class="${pctMode ? '' : 'on'}">개수</button></span></div>
+        <p class="sub" style="margin:0 0 4px">${pctMode ? '할 일을 적게 적은 날도 다 끝냈으면 100%. 꽉 찬 점 = 다 끝낸 날 · 할 일을 안 적은 날은 비워 둬' : '주황 = 완료한 할 일 · 점선 = 그날 적은 할 일'}</p><div class="scroll">${sv}</div></div>
       <div class="scard"><h3>하루 공부 시간</h3><div class="scroll">${sb}</div></div>
       <div class="scard"><h3>과목별 달성률</h3>${bars}</div>`;
+    wrap.querySelectorAll('[data-sm]').forEach((b) => (b.onclick = () => { statMode = b.dataset.sm; try { localStorage.setItem('myday-statmode', statMode); } catch {} renderStats(); }));
     $('st-p').onclick = () => { statYM = m === 0 ? [y - 1, 11] : [y, m - 1]; renderStats(); };
     $('st-n').onclick = () => { statYM = m === 11 ? [y + 1, 0] : [y, m + 1]; renderStats(); };
     wrap.querySelectorAll('.scroll').forEach((el) => { if (isNowMonth) el.scrollLeft = Math.max(0, padL + now.getDate() * bw - el.clientWidth + 40); });
