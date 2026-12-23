@@ -313,3 +313,4 @@ main { max-width: 860px; margin: 0 auto; padding: 12px 10px 40px; }
 @media (max-width: 560px) { .topbar-inner { padding: 0 8px; gap: 6px; } }
 .comment-cell .lbl { justify-content: space-between; } #reroll { margin-left: auto; font-size: 15px; }
 .bottom-bar { justify-content: center; }
+.topbar { padding-left: 0; padding-right: 0; } .dday-cell .lbl, .comment-cell .lbl { margin-right: -6px; }
