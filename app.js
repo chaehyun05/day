@@ -427,7 +427,7 @@
     let sx, sy, ox = 0, oy = 0, on = false;
     const bar = $('win-bar');
     bar.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('button')) return;
+      if (e.target.closest('button') || document.body.classList.contains('m')) return;
       on = true; sx = e.clientX; sy = e.clientY;
       const m = /translate\((-?[\d.]+)px, (-?[\d.]+)px\)/.exec(win.style.transform || ''); ox = m ? +m[1] : 0; oy = m ? +m[2] : 0;
       bar.setPointerCapture(e.pointerId);
