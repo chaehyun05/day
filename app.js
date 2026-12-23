@@ -467,12 +467,7 @@
   });
   $('dday-name').addEventListener('click', openDdayPicker);
   // 날짜 두 번 누르기 → 달력 (마우스 더블클릭 + 폰 두 번 톡)
-  let lastTap = 0;
-  $('date-text').addEventListener('dblclick', (e) => { e.preventDefault(); openCalendar(); });
-  $('date-text').addEventListener('touchend', (e) => {
-    const t = Date.now();
-    if (t - lastTap < 350) { e.preventDefault(); lastTap = 0; openCalendar(); } else lastTap = t;
-  });
+  $('date-text').addEventListener('click', () => openCalendar());
   $('prev').addEventListener('click', () => go(addDays(cur, -1)));
   $('next').addEventListener('click', () => go(addDays(cur, 1)));
   $('go-today').addEventListener('click', () => go(todayStr()));
@@ -643,24 +638,28 @@
     openWin('settings', {
       title: '⚙️ 설정',
       html: `<div class="form">
-        <h2>글씨체</h2>
-        <select id="set-font">${Object.entries(FONTS).map(([k, v]) => `<option value="${k}" ${state.settings.font === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select>
-        <h2>💬 명언</h2>
-        <p class="sub">한 줄에 하나씩. 고치거나 지우거나 맨 아래에 추가하고 저장. (지금 ${quotes().length}개 · "| 누구" 부분은 화면에 안 나와)</p>
-        <textarea id="q-area" class="quote-area">${esc(quotes().join('\n'))}</textarea>
-        <div class="btns"><button class="btn dark" id="q-save">💾 명언 저장</button><button class="btn" id="q-reset">기본 명언으로</button></div>
-        <h2>일정 (D-day · 달력)</h2>
-        <ul class="ev-list" id="ev-list">${evs.map((x) => `<li data-id="${esc(x.id)}"><input class="nm" value="${esc(x.name)}"><input type="date" value="${x.date}"><button class="btn red" data-del>삭제</button></li>`).join('')}</ul>
-        <div class="btns"><button class="btn" id="ev-new">+ 일정 추가</button><button class="btn dark" id="ev-save">💾 일정 저장</button><button class="btn" id="ev-def">기본 일정으로</button></div>
         <h2>☁️ 기록방 (폰·노트북 같이 쓰기)</h2>
         <label>기록방 이름<input id="room" value="${esc(room)}" placeholder="남이 못 맞힐 이름" autocomplete="off"></label>
         <div class="btns"><button class="btn dark" id="room-btn">연결</button></div>
         <p class="sub" id="cloud-status2"></p>
         <p class="sub">폰이랑 노트북에 같은 이름을 넣으면 기록이 이어져. 이름을 아는 사람은 볼 수 있어.</p>
+        <h2>글씨체</h2>
+        <select id="set-font">${Object.entries(FONTS).map(([k, v]) => `<option value="${k}" ${state.settings.font === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select>
+        <h2>💬 명언 <small class="sub">(${quotes().length}개)</small></h2>
+        <div class="btns"><button class="btn" id="q-open">✏️ 명언 수정하기</button></div>
+        <div id="q-box" hidden>
+          <p class="sub">한 줄에 하나씩. 고치거나 지우거나 맨 아래에 추가하고 저장. ("| 누구" 부분은 화면에 안 나와)</p>
+          <textarea id="q-area" class="quote-area">${esc(quotes().join('\n'))}</textarea>
+          <div class="btns"><button class="btn dark" id="q-save">💾 명언 저장</button><button class="btn" id="q-reset">기본 명언으로</button></div>
+        </div>
+        <h2>일정 (D-day · 달력)</h2>
+        <ul class="ev-list" id="ev-list">${evs.map((x) => `<li data-id="${esc(x.id)}"><input class="nm" value="${esc(x.name)}"><input type="date" value="${x.date}"><button class="btn red" data-del>삭제</button></li>`).join('')}</ul>
+        <div class="btns"><button class="btn" id="ev-new">+ 일정 추가</button><button class="btn dark" id="ev-save">💾 일정 저장</button><button class="btn" id="ev-def">기본 일정으로</button></div>
       </div>`,
       bind() {
         $('cloud-status2').textContent = $('cloud-line').textContent;
         $('set-font').addEventListener('change', (e) => { state.settings.font = e.target.value; touchSettings(); applyFont(); setTimeout(fitQuote, 400); });
+        $('q-open').addEventListener('click', () => { const bx = $('q-box'); bx.hidden = !bx.hidden; $('q-open').textContent = bx.hidden ? '✏️ 명언 수정하기' : '접기'; });
         $('q-save').addEventListener('click', () => {
           const lines = $('q-area').value.split('\n').map((x) => x.trim()).filter(Boolean);
           if (!lines.length) return toast('한 줄 이상 있어야 해');

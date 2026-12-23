@@ -312,3 +312,4 @@ main { max-width: 860px; margin: 0 auto; padding: 12px 10px 40px; }
 .settings-btn { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 5px 14px; font-size: 16px; font-weight: 700; background: var(--paper); color: var(--soft); box-shadow: 0 2px 8px rgba(80,60,30,.10), inset 0 0 0 1px var(--line); }
 @media (max-width: 560px) { .topbar-inner { padding: 0 8px; gap: 6px; } }
 .comment-cell .lbl { justify-content: space-between; } #reroll { margin-left: auto; font-size: 15px; }
+.bottom-bar { justify-content: center; }
