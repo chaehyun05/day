@@ -172,8 +172,8 @@
   function rowHtml(i, t) {
     const st = t.st || '';
     return `<div class="trow ${st === 'done' ? 'done' : ''}" data-i="${i}">
-      <input class="sub" value="${esc(t.s)}" data-k="s" aria-label="과목 ${i + 1}">
-      <div class="task" contenteditable="true" data-k="t" aria-label="할 일 ${i + 1}">${esc(t.t)}</div>
+      <input class="sub" spellcheck="false" autocorrect="off" autocapitalize="off" value="${esc(t.s)}" data-k="s" aria-label="과목 ${i + 1}">
+      <div class="task" contenteditable="true" spellcheck="false" autocorrect="off" autocapitalize="off" data-k="t" aria-label="할 일 ${i + 1}">${esc(t.t)}</div>
       <button class="st s-${st}" data-st aria-label="상태"><span class="box">${MARK[st]}</span></button>
     </div>`;
   }
@@ -518,7 +518,7 @@
     $('win-tools').innerHTML = o.tools || '';
     $('win-tabs').innerHTML = o.tabs || ''; $('win-tabs').hidden = !o.tabs;
     const body = $('win-body');
-    body.className = 'win-body'; body.removeAttribute('contenteditable');
+    body.className = 'win-body'; body.removeAttribute('contenteditable'); body.spellcheck = false;
     body.innerHTML = o.html;
     win.classList.toggle('small', !!o.small);
     win.style.transform = '';
