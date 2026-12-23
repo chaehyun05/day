@@ -435,6 +435,7 @@
         body.querySelectorAll('[data-pick]').forEach((b2) => b2.addEventListener('click', () => done(b2.dataset.pick)));
         $('pick-ok').addEventListener('click', () => done($('pick-in').value));
         $('pick-in').addEventListener('keydown', (e) => { if (e.key === 'Enter') done(e.target.value); });
+        if (lastPointer !== 'touch') setTimeout(() => $('pick-in').focus(), 30);
       },
     });
   }
