@@ -237,3 +237,58 @@ main { max-width: 860px; margin: 0 auto; padding: 12px 10px 40px; }
 .grid { touch-action: pan-y; }
 .grow .c.pend { background: rgba(61, 110, 168, .45) !important; box-shadow: inset 0 0 0 2px var(--blue); }
 .win-bar, .win-tabs { flex: 0 0 auto; }
+
+/* ── v4 ── */
+/* 스프링: 링과 구멍을 한 그림으로 그려서 위치가 딱 맞게 */
+.spiral {
+  width: 30px; flex: 0 0 30px; border-radius: 10px 0 0 10px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='28'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23d7d7d7'/%3E%3Cstop offset='.5' stop-color='%23888'/%3E%3Cstop offset='1' stop-color='%23555'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='21' cy='14' r='3.6' fill='%233a3732'/%3E%3Crect x='2' y='11.2' width='20' height='5.6' rx='2.8' fill='url(%23g)'/%3E%3C/svg%3E") 0 6px / 30px 28px repeat-y,
+    linear-gradient(90deg, transparent 0 13px, var(--paper) 13px);
+}
+.spiral::before { display: none; }
+
+/* 날짜 넘기는 화살표: 노트 밖 베이지 부분, 세로 가운데 */
+.nav { display: none; }
+.side-nav {
+  position: fixed; top: 50%; transform: translateY(-50%); z-index: 9;
+  width: 34px; height: 64px; border: 0; border-radius: 12px;
+  background: rgba(255, 255, 255, .35); color: #b9b1a2; font-size: 30px; line-height: 1;
+  display: flex; align-items: center; justify-content: center;
+}
+.side-nav:hover { background: rgba(255, 255, 255, .7); color: var(--soft); }
+.side-nav.left { left: max(4px, calc(50% - 430px - 42px)); }
+.side-nav.right { right: max(4px, calc(50% - 430px - 42px)); }
+
+/* D-day: 일정 고르기를 위로, 숫자는 아래 크게 */
+.dday-fill { flex-direction: column; gap: 2px; }
+.dday-name { max-width: 100%; text-align: center; font-size: clamp(13px, 7cqw, 18px); font-weight: 700; color: var(--soft); border: 1px solid var(--line2); border-radius: 10px; background: #fff; padding: 1px 10px; }
+.dday-num { font-size: clamp(30px, 26cqw, 76px); }
+
+/* 맨 아래 사용법 */
+.bottom-hint { margin: 10px 0 0; line-height: 1.5; }
+
+/* 위 버튼 줄 */
+.topbar { justify-content: center; gap: 8px; padding: 10px; background: linear-gradient(180deg, rgba(239,233,220,.98), rgba(239,233,220,.9)); border-bottom: 0; box-shadow: 0 1px 0 var(--line); }
+.topbar button {
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 0; border-radius: 999px; padding: 6px 16px; font-size: 17px; font-weight: 700;
+  background: var(--paper); color: var(--ink);
+  box-shadow: 0 1px 0 rgba(0,0,0,.06), 0 3px 10px rgba(80, 60, 30, .10), inset 0 0 0 1px var(--line);
+  transition: transform .1s, box-shadow .15s;
+}
+.topbar button:hover { box-shadow: 0 1px 0 rgba(0,0,0,.06), 0 5px 14px rgba(80, 60, 30, .16), inset 0 0 0 1px var(--line); }
+.topbar button.primary { background: var(--accent); color: #fff; box-shadow: 0 3px 10px rgba(224, 122, 95, .35); }
+.topbar .ic { font-size: 16px; }
+@media (min-width: 900px) { .topbar button { font-size: 17px; padding: 6px 18px; } }
+
+@media (max-width: 560px) {
+  .spiral { width: 22px; flex-basis: 22px; background-size: 22px 21px, auto; background-position: 0 5px, 0 0; background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='21'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23d7d7d7'/%3E%3Cstop offset='.5' stop-color='%23888'/%3E%3Cstop offset='1' stop-color='%23555'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='15.5' cy='10.5' r='2.8' fill='%233a3732'/%3E%3Crect x='1.5' y='8.4' width='14.5' height='4.2' rx='2.1' fill='url(%23g)'/%3E%3C/svg%3E"),
+    linear-gradient(90deg, transparent 0 9px, var(--paper) 9px); background-repeat: repeat-y, no-repeat; }
+  main { padding-left: 14px; padding-right: 14px; }
+  .side-nav { width: 22px; height: 54px; font-size: 22px; border-radius: 8px; background: rgba(255,255,255,.25); }
+  .side-nav.left { left: 0; } .side-nav.right { right: 0; }
+  .topbar { gap: 6px; padding: 8px 6px; }
+  .topbar button { font-size: 15px; padding: 5px 12px; gap: 4px; }
+}

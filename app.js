@@ -77,7 +77,7 @@
     if (!t) { $('dday-num').textContent = 'D-?'; $('dday-name').textContent = '+ 일정'; return; }
     const diff = Math.round((parse(t.date) - parse(cur)) / 86400000);
     $('dday-num').textContent = diff === 0 ? 'D-DAY' : diff > 0 ? `D-${diff}` : `D+${-diff}`;
-    $('dday-name').textContent = t.name;
+    $('dday-name').textContent = t.name + ' ▾';
   }
   function openDdayPicker() {
     const list = events(), choice = state.settings.dday;
@@ -102,50 +102,50 @@
     $('quote').dataset.text = splitQuote(q[i])[0];
     fitQuote();
   }
-  // 위 줄이 아래 줄보다 짧게(피라미드), 단어 단위로 보기 좋게 나누기
+  // 명언 줄 나누기: 쉼표·마침표에서 먼저 줄을 바꾸고, 그래도 길면 그 덩어리만 "위가 짧게" 나누기
   const measureCtx = document.createElement('canvas').getContext('2d');
   function fitQuote() {
     const el = $('quote'), text = el.dataset.text || '';
-    const box = el.parentElement;
-    const W = Math.max(80, box.clientWidth - 8);
-    const maxFs = window.innerWidth < 560 ? 30 : 40, H = window.innerWidth < 560 ? 112 : 132, LH = 1.3;
-    const ff = getComputedStyle(el).fontFamily;
-    measureCtx.font = `700 100px ${ff}`;
-    const words = text.split(/\s+/).filter(Boolean);
+    const W = Math.max(80, el.parentElement.clientWidth - 8);
+    const phone = window.innerWidth < 560;
+    const maxFs = phone ? 30 : 40, H = phone ? 112 : 132, LH = 1.3, okFs = phone ? 15 : 20;
+    measureCtx.font = `700 100px ${getComputedStyle(el).fontFamily}`;
     const wsp = measureCtx.measureText(' ').width;
-    const ww = words.map((w) => measureCtx.measureText(w).width);
-    const lineW = (a, b) => { let t = 0; for (let k = a; k < b; k++) t += ww[k]; return t + wsp * (b - a - 1); };
-    let best = null;
-    const n = words.length;
-    for (let L = 1; L <= Math.min(4, n); L++) {
-      let bestL = null;
-      const rec = (start, left, breaks) => {
-        if (left === 1) {
-          const bs = [...breaks, n], lens = []; let p = 0;
-          for (const b of bs) { lens.push(lineW(p, b)); p = b; }
-          for (let k = 1; k < lens.length; k++) if (lens[k] < lens[k - 1] * 0.97) return;   // 위가 더 길면 탈락
-          const mx = Math.max(...lens);
-          let score = mx;
-          for (let k = 0; k < bs.length - 1; k++) { const w = words[bs[k] - 1]; if (/[.,!?。]$/.test(w)) score -= mx * 0.08; }
-          score += lens.reduce((a, l) => a + (mx - l), 0) * 0.06;
-          if (lens.length > 1 && lens[0] < mx * 0.45) score += mx * 0.35;   // 첫 줄이 너무 짧으면 감점
-          const pen = lens.length > 1 && lens[0] < mx * 0.45 ? 0.22 : 0;
-          if (!bestL || score < bestL.score) bestL = { score, bs, mx, pen };
-          return;
-        }
-        for (let b = start + 1; b <= n - left + 1; b++) rec(b, left - 1, [...breaks, b]);
-      };
-      rec(0, L, []);
-      if (!bestL) continue;
-      const fs = Math.min(maxFs, (W / bestL.mx) * 100 * 0.98, H / (L * LH));
-      const q = fs * (1 - bestL.pen);
-      if (!best || q > best.q + 0.5) best = { fs, q, bs: bestL.bs, L };
+    const wd = (line) => line.reduce((t, w) => t + measureCtx.measureText(w).width, 0) + wsp * (line.length - 1);
+    const fsOf = (lines) => Math.min(maxFs, (W / Math.max(...lines.map(wd))) * 100 * 0.98, H / (lines.length * LH));
+    // 덩어리(절) 나누기
+    const words = text.split(/\s+/).filter(Boolean);
+    let lines = [], curL = [];
+    for (const w of words) { curL.push(w); if (/[.,!?…;:)」』]$/.test(w)) { lines.push(curL); curL = []; } }
+    if (curL.length) lines.push(curL);
+    while (lines.length > 3) { // 너무 많으면 가장 짧은 이웃끼리 합치기
+      let k = 0, best = Infinity;
+      for (let i = 0; i < lines.length - 1; i++) { const t = wd(lines[i]) + wd(lines[i + 1]); if (t < best) { best = t; k = i; } }
+      lines.splice(k, 2, [...lines[k], ...lines[k + 1]]);
     }
-    if (!best) { el.textContent = text; return; }
-    let p = 0; const lines = [];
-    for (const b of best.bs) { lines.push(words.slice(p, b).join(' ')); p = b; }
-    el.innerHTML = lines.map(esc).join('<br>');
-    el.style.fontSize = Math.max(14, Math.floor(best.fs)) + 'px';
+    // 한 덩어리를 위가 짧게 두 줄로
+    const split2 = (ln) => {
+      let bestS = null;
+      for (let i = 1; i < ln.length; i++) {
+        const a = wd(ln.slice(0, i)), b = wd(ln.slice(i));
+        if (a > b * 1.03) continue;
+        const sc = b - a + (a < b * 0.45 ? b : 0);
+        if (!bestS || sc < bestS.sc) bestS = { sc, i };
+      }
+      if (!bestS) { let i = Math.ceil(ln.length / 2); return [ln.slice(0, i), ln.slice(i)]; }
+      return [ln.slice(0, bestS.i), ln.slice(bestS.i)];
+    };
+    let fs = fsOf(lines);
+    while (fs < okFs && lines.length < 4) {
+      let k = 0; for (let i = 1; i < lines.length; i++) if (wd(lines[i]) > wd(lines[k])) k = i;
+      if (lines[k].length < 2) break;
+      const next = [...lines.slice(0, k), ...split2(lines[k]), ...lines.slice(k + 1)];
+      const f2 = fsOf(next);
+      if (f2 <= fs) break;
+      lines = next; fs = f2;
+    }
+    el.innerHTML = lines.map((l) => esc(l.join(' '))).join('<br>');
+    el.style.fontSize = Math.max(13, Math.floor(fs)) + 'px';
     el.style.lineHeight = LH;
   }
   window.addEventListener('resize', () => fitQuote());
@@ -302,9 +302,35 @@
   grid.addEventListener('pointerup', endDrag);
   grid.addEventListener('pointercancel', () => { drag = null; mark(); });
 
+  // 폰: 꾹 누르고(0.35초) 드래그 = 여러 칸 한 번에 추가/삭제
+  let lp = null, ignoreClick = false;
+  grid.addEventListener('touchstart', (e) => {
+    const t = e.touches[0], el = t && document.elementFromPoint(t.clientX, t.clientY)?.closest?.('.c');
+    if (!el || e.touches.length > 1) return;
+    const i = +el.dataset.i;
+    lp = { x: t.clientX, y: t.clientY, timer: setTimeout(() => {
+      drag = { a: i, b: i, mode: cellVal(i) ? 'del' : 'add' }; pend = null; markPend(); mark();
+      navigator.vibrate?.(15);
+    }, 350) };
+  }, { passive: true });
+  grid.addEventListener('touchmove', (e) => {
+    const t = e.touches[0]; if (!t) return;
+    if (drag) {
+      e.preventDefault();
+      const el = document.elementFromPoint(t.clientX, t.clientY)?.closest?.('.c');
+      if (el && grid.contains(el) && +el.dataset.i !== drag.b) { drag.b = +el.dataset.i; mark(); }
+      return;
+    }
+    if (lp && Math.hypot(t.clientX - lp.x, t.clientY - lp.y) > 8) { clearTimeout(lp.timer); lp = null; }
+  }, { passive: false });
+  grid.addEventListener('touchend', () => {
+    if (lp) { clearTimeout(lp.timer); lp = null; }
+    if (drag) { ignoreClick = true; setTimeout(() => (ignoreClick = false), 400); endDrag(); }
+  });
+
   // 폰: 시작 칸 톡 → 끝 칸 톡 = 추가 / 칠한 칸 톡 = 삭제
   grid.addEventListener('click', (e) => {
-    if (lastPointer !== 'touch') return;
+    if (lastPointer !== 'touch' || ignoreClick) return;
     const el = e.target.closest('.c'); if (!el) return;
     const i = +el.dataset.i;
     if (cellVal(i)) { if (pend !== null) { pend = null; markPend(); } return openDelete(i); }
@@ -325,7 +351,8 @@
     openWin('del', {
       title: '🗑 일정 지우기', small: true,
       html: `<p style="margin:0 0 10px"><b>${esc(v)}</b> ${timeOf(a)} ~ ${endT}</p>
-        <div class="btns"><button class="btn red" id="del-all">이 일정 지우기</button><button class="btn" id="del-one">이 칸(10분)만</button><button class="btn" data-close>취소</button></div>`,
+        <div class="btns"><button class="btn red" id="del-all">이 일정 지우기</button><button class="btn" id="del-one">이 칸(10분)만</button><button class="btn" data-close>취소</button></div>
+        <p class="sub">여러 줄을 한 번에 지우려면 칠한 칸을 <b>꾹 누른 채</b> 끝까지 드래그해.</p>`,
       bind() {
         $('del-all').addEventListener('click', () => { setRange(a, b, null); touch(); closeWin(); renderGrid(); });
         $('del-one').addEventListener('click', () => { setRange(i, i, null); touch(); closeWin(); renderGrid(); });
