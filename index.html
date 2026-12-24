@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Gamja+Flower&family=Hi+Melody&family=Poor+Story&family=Jua&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=26">
+<link rel="stylesheet" href="style.css?v=27">
 </head>
 <body spellcheck="false">
 <nav class="topbar" id="topbar">
@@ -49,11 +49,10 @@
                       </div>
         </div>
         <div class="cell total-cell">
-          <div class="lbl">TOTAL TIME <button id="total-reset" class="mini" title="자동 계산으로">↺</button></div>
+          <div class="lbl">TOTAL TIME</div>
           <div class="fill">
-            <input id="total" class="total" aria-label="총 공부 시간" autocomplete="off">
+            <input id="total" class="total" placeholder="0H 0M" aria-label="총 공부 시간" autocomplete="off">
           </div>
-          <div id="breakdown" class="breakdown"></div>
         </div>
       </div>
 
@@ -61,11 +60,11 @@
 
       <div class="body">
         <div class="tasks">
-          <div class="thead"><span class="c-sub">SUBJECT</span><span class="c-task">TASK</span><span class="c-st">✓</span></div>
+          <div class="thead"><span class="c-sub">SUBJECT</span><span class="c-task">TASK</span><span class="c-st">✓</span><button id="clear-tasks" class="clear-all" title="할 일 전체 삭제">전체삭제</button></div>
           <div id="task-rows"></div>
         </div>
         <div class="timetable">
-          <div class="thead t-time"><span>TIME</span></div>
+          <div class="thead t-time"><span>TIME</span><button id="clear-grid" class="clear-all" title="타임테이블 전체 삭제">전체삭제</button></div>
           <div id="grid" class="grid"></div>
         </div>
       </div>
@@ -320,7 +319,7 @@
 <li>0인 날만 없게. 못 한 계획은 <b>&gt;</b> 로 내일 넘기기</li>
 </ul>
 </template>
-<script src="data.js?v=26"></script>
-<script src="app.js?v=26"></script>
+<script src="data.js?v=27"></script>
+<script src="app.js?v=27"></script>
 </body>
 </html>

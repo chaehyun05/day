@@ -547,24 +547,32 @@
     });
   }
 
-  function fmt(cnt) { const m = cnt * 10, h = Math.floor(m / 60); return h ? `${h}H ${m % 60}M` : `${m}M`; }
-  function autoTotal() {
-    const by = {}; let n = 0;
-    for (const row of Object.values(day()?.cells || {})) for (const v of row) if (v) { n++; by[v] = (by[v] || 0) + 1; }
-    return { n, by };
-  }
+  // TOTAL TIME = 내가 실제로 공부한 양을 직접 적는 칸 (타임테이블과 상관없음)
   function renderTotal() {
-    const { n, by } = autoTotal();
-    const manual = day()?.total || '';
     const inp = $('total');
-    if (document.activeElement !== inp) inp.value = manual || (n ? fmt(n) : '0H 0M');
-    inp.classList.toggle('manual', !!manual);
-    $('total-reset').hidden = !manual;
-    $('breakdown').textContent = Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${fmt(v).toLowerCase().replace(/ /g, '')}`).join(' · ');
+    if (document.activeElement !== inp) inp.value = day()?.total || '';
   }
-  $('total').addEventListener('input', (e) => { day(cur, true).total = e.target.value; touch(); e.target.classList.add('manual'); $('total-reset').hidden = false; });
-  $('total').addEventListener('blur', () => { const dd = day(); if (dd && !dd.total.trim()) { dd.total = ''; touch(); } renderTotal(); });
-  $('total-reset').addEventListener('click', () => { day(cur, true).total = ''; touch(); renderTotal(); });
+  $('total').addEventListener('input', (e) => { day(cur, true).total = e.target.value; touch(); });
+  $('total').addEventListener('blur', () => { const dd = day(); if (dd && dd.total && !dd.total.trim()) { dd.total = ''; touch(); } renderTotal(); });
+
+  // 할 일 / 타임테이블 전체 삭제 (지금 보고 있는 날만)
+  function askClear(what, onOk) {
+    const d = parse(cur);
+    openWin('clear', {
+      title: '🗑 전체 삭제', small: true,
+      html: `<p style="margin:0 0 10px"><b>${d.getMonth() + 1}/${d.getDate()} ${what}</b>을 전부 지울까?</p>
+        <div class="btns"><button class="btn red" id="clear-ok">전부 지우기</button><button class="btn" data-close>취소</button></div>`,
+      bind() { $('clear-ok').addEventListener('click', () => { onOk(day(cur, true)); touch(); closeWin(); renderAll(); toast('깨끗하게 비웠어'); }); },
+    });
+  }
+  $('clear-tasks').addEventListener('click', () => {
+    if (!day()?.tasks.length) return toast('지울 할 일이 없어');
+    clearPicked(); askClear('할 일', (dd) => { dd.tasks = []; });
+  });
+  $('clear-grid').addEventListener('click', () => {
+    if (!Object.keys(day()?.cells || {}).length) return toast('지울 일정이 없어');
+    pend = null; markPend(); askClear('타임테이블', (dd) => { dd.cells = {}; });
+  });
 
   // ───────── 입력들 ─────────
   $('memo').addEventListener('input', (e) => { day(cur, true).memo = e.target.value; touch(); });
@@ -690,9 +698,13 @@
   // ───────── 📊 기록 (habit-tracker 스타일) ─────────
   let statYM = null, statMode = (() => { try { return localStorage.getItem('myday-statmode') || 'pct'; } catch { return 'pct'; } })();
   function minutesOf(dd) {
-    if (!dd) return 0;
-    if (dd.total) { const h = /(\d+(?:\.\d+)?)\s*[Hh시]/.exec(dd.total), m = /(\d+)\s*[Mm분]/.exec(dd.total); const v = (h ? +h[1] * 60 : 0) + (m ? +m[1] : 0); if (v) return v; }
-    return Object.values(dd.cells || {}).flat().filter(Boolean).length * 10;
+    if (!dd) return 0;                      // 직접 적은 TOTAL TIME만 센다
+    if (dd.total) {
+      const c = /^\s*(\d+):(\d{1,2})\s*$/.exec(dd.total); if (c) return +c[1] * 60 + +c[2];
+      const p = /^\s*(\d+(?:\.\d+)?)\s*$/.exec(dd.total); if (p) return Math.round(+p[1] * 60);   // 숫자만 = 시간
+      const h = /(\d+(?:\.\d+)?)\s*[Hh시]/.exec(dd.total), m = /(\d+)\s*[Mm분]/.exec(dd.total); const v = (h ? +h[1] * 60 : 0) + (m ? +m[1] : 0); if (v) return v;
+    }
+    return 0;
   }
   function openStats() {
     const d = parse(cur); statYM = [d.getFullYear(), d.getMonth()];
@@ -798,8 +810,7 @@
       const s = ymd(dt), dd = state.days[s];
       const tasks = (dd?.tasks || []).filter((t) => t.s || t.t);
       const done = tasks.filter((t) => t.st === 'done').length;
-      const cnt = dd ? Object.values(dd.cells || {}).flat().filter(Boolean).length : 0;
-      const tot = dd?.total || (cnt ? fmt(cnt) : '');
+      const tot = dd?.total || '';
       const ev = evs.filter((x) => x.date === s).map((x) => `<span class="ev${x.est ? ' est' : ''}" title="${esc(x.name)}">${esc(x.name.replace(/\s*\(.*?\)\s*/g, ' ').trim())}</span>`).join('');
       const plan = (PLAN[s] || []).find((x) => x.s === '일정');
       const cls = ['d', dt.getMonth() !== m ? 'out' : '', s === today ? 'today' : '', s === cur ? 'cur' : '', dt.getDay() === 0 ? 'sun' : '', dt.getDay() === 6 ? 'sat' : ''].join(' ');
