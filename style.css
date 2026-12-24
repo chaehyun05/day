@@ -406,3 +406,15 @@ li:hover > .addp, tr:hover .addp, .addp:hover { opacity: 1; }
 .tasks .thead::before { top: -1px; }
 .memo-wrap { margin-top: 14px; }
 @media (max-width: 560px) { .body { --gap: 4px; margin-top: 20px; column-gap: 6px; } }
+
+/* ── 기록방 ── */
+.room-now { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-size: 16px; overflow-wrap: anywhere; }
+.room-now .btn { flex: 0 0 auto; }
+#room-box .btns { margin-top: 6px; }
+.room-cap { margin: 12px 0 4px; }
+.win-body .room-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 220px; overflow-y: auto; }
+.room-list li { display: flex; align-items: center; border: 1px solid var(--line2); border-radius: 10px; background: #fff; }
+.room-list li.on { border-color: var(--accent); background: #fff4ef; }
+.room-list [data-room] { flex: 1; min-width: 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 0; background: none; padding: 7px 10px; font-size: 16px; text-align: left; overflow-wrap: anywhere; color: var(--ink); }
+.room-list small { color: var(--soft); font-size: 13px; flex: 0 0 auto; }
+.room-x { border: 0; background: none; padding: 7px 12px; color: var(--soft); font-size: 14px; }

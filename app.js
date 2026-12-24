@@ -16,7 +16,7 @@
     jua: ['주아 (제일 또렷)', "'Jua', sans-serif"],
     pen: ['나눔펜', "'Nanum Pen Script', cursive"],
   };
-  const LS = 'myday-v1', LS_ROOM = 'myday-room';
+  const LS = 'myday-v1', LS_ROOM = 'myday-room', LS_ROOMS = 'myday-rooms';
 
   let state = load();
   let cur = todayStr();
@@ -941,15 +941,41 @@
       },
     });
   }
+  function renderRooms() {
+    const bx = $('room-box'); if (!bx) return;
+    const room = localStorage.getItem(LS_ROOM) || '';
+    const list = roomList(); if (room && !list.some((x) => x.name === room)) list.unshift({ name: room, last: 0 });
+    const when = (t) => { if (!t) return ''; const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}에 엶`; };
+    bx.innerHTML = `${room ? `<div class="room-now"><span>지금 기록방 <b>${esc(room)}</b></span><button class="btn red" id="room-leave">나가기</button></div>` : ''}
+      <label>${room ? '다른 기록방 열기' : '기록방 이름'}<input id="room" placeholder="남이 못 맞힐 이름" autocomplete="off"></label>
+      <div class="btns"><button class="btn dark" id="room-btn">연결</button></div>
+      ${list.length ? `<p class="sub room-cap">이 기기에서 열었던 기록방 ${list.length}개</p>
+      <ul class="room-list">${list.map((x) => `<li class="${x.name === room ? 'on' : ''}"><button data-room="${esc(x.name)}" ${x.name === room ? 'disabled' : ''}><b>${esc(x.name)}</b><small>${x.name === room ? '✔ 지금 여기' : when(x.last)}</small></button>${x.name === room ? '' : `<button class="room-x" data-forget="${esc(x.name)}" aria-label="목록에서 빼기" title="목록에서 빼기">✕</button>`}</li>`).join('')}</ul>` : ''}`;
+    const run = async (fn, msg) => {
+      bx.querySelectorAll('button').forEach((b) => (b.disabled = true));
+      const ok = await fn();
+      renderRooms(); if (ok) toast(msg);
+    };
+    const conn = (name) => { name = name.trim(); if (!name) return toast('기록방 이름을 적어 줘'); run(() => cloud.open(name), `「${name}」 기록방을 열었어`); };
+    $('room-btn').addEventListener('click', () => conn($('room').value));
+    $('room').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) conn(e.target.value); });
+    $('room-leave')?.addEventListener('click', () => {
+      if (!window.confirm(`「${room}」 기록방에서 나갈까?\n이 기기 화면만 비워지고 기록방에 저장된 기록은 그대로 남아. 같은 이름으로 다시 열면 돌아와.`)) return;
+      run(() => cloud.leave(), '기록방에서 나왔어');
+    });
+    bx.querySelectorAll('[data-room]').forEach((b) => b.addEventListener('click', () => conn(b.dataset.room)));
+    bx.querySelectorAll('[data-forget]').forEach((b) => b.addEventListener('click', () => {
+      if (!window.confirm(`「${b.dataset.forget}」을 목록에서 뺄까?\n기록은 안 지워지지만, 다시 열려면 이름을 기억해야 해.`)) return;
+      saveRooms(roomList().filter((x) => x.name !== b.dataset.forget)); renderRooms();
+    }));
+  }
   function openSettings() {
     const evs = events();
-    const room = localStorage.getItem(LS_ROOM) || '';
     openWin('settings', {
       title: '⚙️ 설정',
       html: `<div class="form">
         <h2>☁️ 기록방 (폰·노트북 같이 쓰기)</h2>
-        <label>기록방 이름<input id="room" value="${esc(room)}" placeholder="남이 못 맞힐 이름" autocomplete="off"></label>
-        <div class="btns"><button class="btn dark" id="room-btn">연결</button></div>
+        <div id="room-box"></div>
         <p class="sub" id="cloud-status2"></p>
         <p class="sub">폰이랑 노트북에 같은 이름을 넣으면 기록이 이어져. 이름을 아는 사람은 볼 수 있어.</p>
         <h2>글씨체</h2>
@@ -991,9 +1017,7 @@
           state.settings.events = out; state.settings.evSeen = DEFAULT_EVENTS.map((x) => x.id); touchSettings(); renderDday(); toast(`일정 ${out.length}개 저장`);
         });
         $('ev-def').addEventListener('click', () => { if (!window.confirm('기본 일정으로 되돌릴까?')) return; state.settings.events = null; touchSettings(); renderDday(); openSettings(); });
-        const conn = () => cloud.open($('room').value);
-        $('room-btn').addEventListener('click', conn);
-        $('room').addEventListener('keydown', (e) => { if (e.key === 'Enter') conn(); });
+        renderRooms();
       },
     });
   }
@@ -1005,6 +1029,11 @@
     el.textContent = msg; el.style.opacity = 1;
     clearTimeout(toastTimer); toastTimer = setTimeout(() => (el.style.opacity = 0), 1800);
   }
+
+  // 이 기기에서 열었던 기록방 목록 (서버에는 이름이 저장되지 않아서 여기에만 있음)
+  function roomList() { try { const l = JSON.parse(localStorage.getItem(LS_ROOMS)); if (Array.isArray(l)) return l.filter((x) => x && typeof x.name === 'string'); } catch {} return []; }
+  function saveRooms(l) { try { localStorage.setItem(LS_ROOMS, JSON.stringify(l.slice(0, 30))); } catch {} }
+  function rememberRoom(name) { saveRooms([{ name, last: Date.now() }, ...roomList().filter((x) => x.name !== name)]); }
 
   // ───────── 클라우드 (PLAN·YEAR 앱과 같은 서버, 별도 칸) ─────────
   const cloud = (() => {
@@ -1062,8 +1091,8 @@
       return { revision: d ? d.revision : 0, data: d ? unpack(d.payload) : null };
     }
     async function save(retry = true) {
-      if (!key) return;
-      if (saving) { dirty = true; return; }
+      if (!key) return false;
+      if (saving) { dirty = true; return false; }
       saving = true; dirty = false; status('저장 중…');
       try {
         let rev;
@@ -1075,34 +1104,81 @@
         }
         revision = typeof rev === 'number' ? rev : revision + 1;
         status('☁️ 클라우드 저장 완료');
+        return true;
       } catch (e) {
         if (/CONFLICT/i.test(e.message) && retry) {
           try { const r = await read(); revision = r.revision; if (merge(r.data).changedLocal) renderAll(); } catch {}
-          saving = false; return save(false);
+          saving = false; return await save(false);
         }
         status('저장 실패: ' + e.message + ' (이 기기엔 저장됨)');
+        return false;
       } finally { saving = false; if (dirty) queue(); }
     }
     function queue() { if (!key) return; status('저장 대기…'); clearTimeout(timer); timer = setTimeout(save, 900); }
+    const connected = () => !!key;
+    // 아직 안 올라간 기록까지 다 올리고 성공했는지 알려 줌
+    async function flush() {
+      for (let i = 0; saving && i < 200; i++) await new Promise((r) => setTimeout(r, 100));
+      clearTimeout(timer);
+      const ok = await save();
+      clearTimeout(timer);
+      return ok === true && !dirty;
+    }
+    function wipeLocal() {                    // 이 기기 화면만 비움 (서버 기록은 그대로)
+      clearTimeout(timer); clearTimeout(burst); burst = null; dirty = false;
+      state = fix(blank()); stable = JSON.stringify(state); undoStack.length = redoStack.length = 0;
+      try { localStorage.setItem(LS, JSON.stringify(state)); } catch {}
+    }
+    let busy = false;
     async function open(name) {
       name = (name || '').trim();
-      if (!name) { key = null; localStorage.removeItem(LS_ROOM); status('이 기기에만 저장 중 · ⚙️ 설정에서 기록방 연결'); return; }
+      if (!name) { status('기록방 이름을 적어 줘'); return false; }
+      if (busy) return false;
+      busy = true;
+      const old = { key, revision, mode }, prev = localStorage.getItem(LS_ROOM) || '', moving = !!prev && prev !== name;
       status('연결 중…');
       try {
-        key = await hash(name);
-        const r = await read();
+        if (moving) {                         // 다른 방으로 옮길 때: 지금 방에 저장부터, 기록은 섞지 않음
+          if (!key) { key = await hash(prev); const r0 = await read(); revision = r0.revision; merge(r0.data); }
+          if (!(await flush())) throw Error(`「${prev}」에 저장을 못 해서 옮기지 않았어`);
+          old.key = key; old.revision = revision;
+        }
+        const nk = await hash(name), cur0 = key;
+        key = nk; let r;
+        try { r = await read(); } catch (e) { key = cur0; throw e; }
+        if (moving) wipeLocal();
         revision = r.revision;
         const m = merge(r.data);
-        localStorage.setItem(LS_ROOM, name);
+        localStorage.setItem(LS_ROOM, name); rememberRoom(name);
         renderAll();
         if (m.localNewer) await save(); else status(`☁️ 기록방 「${name}」 연결됨`);
-      } catch (e) { status('연결 실패: ' + e.message); key = null; }
+        return true;
+      } catch (e) {
+        if (moving && old.key) { key = old.key; revision = old.revision; mode = old.mode; } else key = null;
+        status('연결 실패: ' + e.message);
+        return false;
+      } finally { busy = false; }
+    }
+    async function leave() {
+      const prev = localStorage.getItem(LS_ROOM);
+      if (!prev || busy) return false;
+      busy = true;
+      try {
+        status('나가기 전에 저장 중…');
+        if (!key) { key = await hash(prev); const r = await read(); revision = r.revision; merge(r.data); }
+        if (!(await flush())) throw Error('저장을 못 했어');
+        rememberRoom(prev);
+        key = null; revision = 0; localStorage.removeItem(LS_ROOM);
+        wipeLocal(); renderAll(); status('이 기기에만 저장 중 · ⚙️ 설정에서 기록방 연결');
+        return true;
+      } catch (e) { status('기록이 사라지지 않게 나가기를 멈췄어: ' + e.message); return false; }
+      finally { busy = false; }
     }
     async function refresh() {
-      if (!key || saving) return;
+      if (!key || saving || busy) return;
       try { const r = await read(); if (r.revision !== revision) { revision = r.revision; const m = merge(r.data); if (m.changedLocal) renderAll(); if (m.localNewer) queue(); } } catch {}
     }
-    return { queue, open, refresh };
+    return { queue, open, refresh, leave, connected };
   })();
 
   $('open-settings').addEventListener('click', () => openSettings());
