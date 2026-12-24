@@ -574,6 +574,72 @@
     pend = null; markPend(); askClear('타임테이블', (dd) => { dd.cells = {}; });
   });
 
+  // ───────── 자르기·복사·붙여넣기 (Ctrl+X / C / V) ─────────
+  // 할 일: 고른 줄 (없으면 커서가 있는 줄) · 타임테이블: 마우스를 올린 일정
+  const CLIP_ROWS = 'application/x-day-rows', CLIP_BLOCK = 'application/x-day-block';
+  let hoverCell = null;
+  grid.addEventListener('pointermove', (e) => { const el = e.pointerType === 'touch' ? null : e.target.closest?.('.c'); hoverCell = el ? +el.dataset.i : null; });
+  grid.addEventListener('pointerleave', () => { hoverCell = null; });
+  function hasTextSelection() {
+    const el = document.activeElement;
+    if (el?.matches?.('input, textarea')) { try { return el.selectionStart !== el.selectionEnd; } catch { return true; } }
+    return !getSelection().isCollapsed;
+  }
+  function focusedRow() { const r = document.activeElement?.closest?.('#task-rows .trow'); return r ? +r.dataset.i : null; }
+  function focusRow(i, key) { rowsEl.querySelector(`[data-i="${i}"] [data-k="${key || 't'}"]`)?.focus(); }
+  function onCopy(e) {
+    if (!back.hidden) return;
+    const cut = e.type === 'cut';
+    const put = (type, data, text) => { e.preventDefault(); e.stopPropagation(); e.clipboardData.setData(type, JSON.stringify(data)); e.clipboardData.setData('text/plain', text); };
+    if (!picked && hasTextSelection()) return;                    // 글자를 골랐으면 평소처럼 글자만
+    const v = !picked && hoverCell !== null ? cellVal(hoverCell) : null;
+    if (v) {
+      let a = hoverCell, b = hoverCell;
+      while (a > 0 && cellVal(a - 1) === v) a--;
+      while (b < 143 && cellVal(b + 1) === v) b++;
+      put(CLIP_BLOCK, { v, len: b - a + 1 }, v);
+      if (cut) { setRange(a, b, null); touch(); renderGrid(); }
+      return toast(`${cut ? '✂ 잘랐어' : '복사했어'} · 옮길 칸에 마우스를 올리고 Ctrl+V`);
+    }
+    const f = focusedRow();
+    const lo = picked ? picked.lo : f, hi = picked ? picked.hi : f;
+    if (lo === null) return;
+    const rows = (day()?.tasks || []).slice(lo, hi + 1).map((t) => ({ s: t.s || '', t: t.t || '', st: t.st || '' }));
+    if (!rows.some((t) => t.s || t.t)) return;
+    put(CLIP_ROWS, rows, rows.map((t) => [t.s, t.t].filter(Boolean).join('\t')).join('\n'));
+    if (cut) {
+      const key = document.activeElement?.dataset?.k, dd = day(cur, true);
+      dd.tasks.splice(lo, hi - lo + 1); trimTasks(dd); touch();
+      clearPicked(); renderTasks();
+      if (f !== null) focusRow(f, key);
+    }
+    toast(`${rows.length}줄 ${cut ? '✂ 잘랐어' : '복사했어'} · 옮길 줄을 누르고 Ctrl+V`);
+  }
+  function onPaste(e) {
+    if (!back.hidden) return;
+    const read = (type) => { try { return JSON.parse(e.clipboardData.getData(type)); } catch { return null; } };
+    const block = read(CLIP_BLOCK);
+    if (block?.v && block.len > 0 && hoverCell !== null) {
+      e.preventDefault(); e.stopPropagation();
+      setRange(hoverCell, Math.min(143, hoverCell + block.len - 1), block.v); touch(); renderGrid();
+      return;
+    }
+    const rows = read(CLIP_ROWS), ae = document.activeElement, f = focusedRow();
+    if (!Array.isArray(rows) || !rows.length || (f === null && ae?.matches?.('input, textarea'))) return;
+    e.preventDefault(); e.stopPropagation();
+    const key = ae?.dataset?.k, dd = day(cur, true);
+    const at = picked ? picked.lo : f ?? dd.tasks.length;
+    while (dd.tasks.length < at) dd.tasks.push({ s: '', t: '', st: '' });
+    let empty = 0;                                                // 빈 줄이면 채우고, 아니면 그 자리에 끼워 넣기
+    while (empty < rows.length && dd.tasks[at + empty] && !dd.tasks[at + empty].s && !dd.tasks[at + empty].t) empty++;
+    dd.tasks.splice(at, empty, ...rows.map((t) => ({ s: String(t.s || ''), t: String(t.t || ''), st: t.st in MARK ? t.st : '' })));
+    touch(); clearPicked(); renderTasks();
+    if (f !== null) focusRow(at + rows.length - 1, key);
+  }
+  document.addEventListener('cut', onCopy, true);
+  document.addEventListener('copy', onCopy, true);
+  document.addEventListener('paste', onPaste, true);
+
   // ───────── 입력들 ─────────
   $('memo').addEventListener('input', (e) => { day(cur, true).memo = e.target.value; touch(); });
   $('reroll').addEventListener('click', () => {
