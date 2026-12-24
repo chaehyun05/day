@@ -395,7 +395,7 @@ li:hover > .addp, tr:hover .addp, .addp:hover { opacity: 1; }
 .topbar .left-btn { margin-right: auto; }
 
 /* ── SUBJECT · TASK · TIMETABLE 칸 나누기 ── */
-.body { --gap: 12px; margin-top: 26px; border-top: 0; column-gap: 20px; }
+.body { --gap: 6px; margin-top: 26px; border-top: 0; column-gap: 8px; }
 .tasks { border-right: 0; }
 .thead { position: relative; height: 28px; border-top: 1px solid var(--line); }
 .trow { position: relative; }
@@ -405,4 +405,4 @@ li:hover > .addp, tr:hover .addp, .addp:hover { opacity: 1; }
 .trow::after, .tasks .thead::after { bottom: -1px; }
 .tasks .thead::before { top: -1px; }
 .memo-wrap { margin-top: 14px; }
-@media (max-width: 560px) { .body { --gap: 7px; margin-top: 20px; column-gap: 12px; } }
+@media (max-width: 560px) { .body { --gap: 4px; margin-top: 20px; column-gap: 6px; } }
