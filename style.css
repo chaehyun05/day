@@ -393,3 +393,17 @@ li:hover > .addp, tr:hover .addp, .addp:hover { opacity: 1; }
 .seg button { border: 0; background: none; padding: 2px 10px; font-size: 14px; font-weight: 700; color: var(--soft); }
 .seg button.on { background: var(--accent); color: #fff; }
 .topbar .left-btn { margin-right: auto; }
+
+/* ── SUBJECT · TASK · TIMETABLE 칸 나누기 ── */
+.body { --gap: 12px; margin-top: 26px; border-top: 0; column-gap: var(--gap); }
+.tasks { border-right: 1px solid var(--line); }
+.timetable { border-left: 1px solid var(--line); }
+.thead { position: relative; height: 28px; border-top: 1px solid var(--line); }
+.trow { position: relative; }
+.c-sub, .trow .sub { margin-right: var(--gap); }
+/* 과목과 할 일 사이에서 가로줄 끊기 */
+.trow::after, .tasks .thead::before, .tasks .thead::after { content: ''; position: absolute; left: 28%; width: var(--gap); height: 1px; background: var(--paper); pointer-events: none; }
+.trow::after, .tasks .thead::after { bottom: -1px; }
+.tasks .thead::before { top: -1px; }
+.memo-wrap { margin-top: 14px; }
+@media (max-width: 560px) { .body { --gap: 7px; margin-top: 20px; } }
