@@ -380,14 +380,47 @@
       html += `<div class="grow"><span class="h">${h}</span>`;
       for (let c = 0; c < 6; c++) {
         const v = cells[r]?.[c];
-        const prev = c > 0 ? cells[r]?.[c - 1] : null;
-        html += `<span class="c" data-i="${r * 6 + c}" style="${v ? 'background:' + colorOf(v) : ''}">${v && v !== prev ? `<span class="lab">${esc(v)}</span>` : ''}</span>`;
+        html += `<span class="c" data-i="${r * 6 + c}" style="${v ? 'background:' + colorOf(v) : ''}"></span>`;
       }
       html += '</div>';
     });
-    $('grid').innerHTML = html;
+    $('grid').innerHTML = html + labelsHtml();
+    fitLabels();
     renderTotal();
   }
+  // 이어진 같은 일정은 이름을 한 번만, 칠한 부분에서 가장 넓은 네모의 한가운데에
+  function labelsHtml() {
+    const n = HOURS.length * 6;
+    let html = '';
+    for (let a = 0; a < n; a++) {
+      const v = cellVal(a);
+      if (!v) continue;
+      let b = a;
+      while (b + 1 < n && cellVal(b + 1) === v) b++;
+      const r1 = Math.floor(a / 6), r2 = Math.floor(b / 6);
+      let best = null;
+      for (let top = r1; top <= r2; top++) for (let bot = top; bot <= r2; bot++) {
+        const c1 = top === r1 ? a % 6 : 0, c2 = bot === r2 ? b % 6 : 5;
+        const area = (c2 - c1 + 1) * (bot - top + 1);
+        if (c2 >= c1 && (!best || area > best.area)) best = { top, bot, c1, c2, area };
+      }
+      html += `<div class="lab" style="--r:${best.top};--rs:${best.bot - best.top + 1};--c:${best.c1};--cs:${best.c2 - best.c1 + 1};--n:${HOURS.length}"><span style="background:${colorOf(v)}">${esc(v)}</span></div>`;
+      a = b;
+    }
+    return html;
+  }
+  // 칸보다 긴 이름은 글씨를 줄이고, 그래도 넘치면 잘리지 않는 쪽으로 삐져나오게
+  function fitLabels() {
+    $('grid').querySelectorAll('.lab').forEach((el) => {
+      const t = el.firstElementChild;
+      t.style.fontSize = ''; el.classList.remove('over', 'end');
+      let size = parseFloat(getComputedStyle(t).fontSize);
+      while (t.offsetWidth > el.clientWidth && size > 9) t.style.fontSize = --size + 'px';
+      if (t.offsetWidth > el.clientWidth) el.classList.add('over', ...(+el.style.getPropertyValue('--c') + +el.style.getPropertyValue('--cs') === 6 ? ['end'] : []));
+    });
+  }
+  window.addEventListener('resize', fitLabels);
+  document.fonts?.addEventListener?.('loadingdone', fitLabels);
   const cellVal = (i) => day()?.cells?.[Math.floor(i / 6)]?.[i % 6] || null;
   function setRange(a, b, val) {
     const dd = day(cur, true);

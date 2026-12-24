@@ -101,14 +101,17 @@ main { max-width: 860px; margin: 0 auto; padding: 12px 10px 40px; }
 .trow.done .task { text-decoration: line-through; text-decoration-color: rgba(224, 122, 95, .7); color: var(--soft); }
 
 .timetable { width: 230px; }
-.grid { touch-action: none; user-select: none; -webkit-user-select: none; }
+.grid { --hw: 28px; position: relative; touch-action: none; user-select: none; -webkit-user-select: none; }
 .grow { display: flex; height: 24px; border-bottom: 1px solid var(--line2); overflow: hidden; }
 .grow .h { width: 28px; flex: 0 0 28px; font-weight: 700; font-size: 16px; text-align: center; line-height: 24px; color: var(--soft); border-right: 1px solid var(--line); }
 .grow .c { flex: 1; position: relative; border-right: 1px dotted var(--line2); min-width: 0; }
 .grow .c:last-child { border-right: 0; }
 .grow .c.sel { background: rgba(61, 110, 168, .25) !important; }
 .grow .c.del { background: repeating-linear-gradient(45deg, rgba(224,122,95,.35) 0 4px, transparent 4px 8px) !important; }
-.lab { position: absolute; left: 2px; top: 0; line-height: 24px; font-size: 12px; white-space: nowrap; pointer-events: none; z-index: 1; font-weight: 700; color: #4a463e; }
+.lab { position: absolute; left: calc(var(--hw) + (100% - var(--hw)) * var(--c) / 6); width: calc((100% - var(--hw)) * var(--cs) / 6); top: calc(100% * var(--r) / var(--n)); height: calc(100% * var(--rs) / var(--n)); display: flex; align-items: center; justify-content: center; font-size: 12px; line-height: 1.2; white-space: nowrap; pointer-events: none; z-index: 1; font-weight: 700; color: #4a463e; }
+.lab span { flex: 0 0 auto; padding: 0 2px; border-radius: 3px; }
+.lab.over { justify-content: flex-start; }
+.lab.over.end { justify-content: flex-end; }
 .grow:nth-child(6n) { border-bottom-color: var(--line); }
 
 .memo-wrap { border-top: 1px solid var(--line); padding-top: 6px; margin-top: 2px; }
@@ -185,7 +188,8 @@ main { max-width: 860px; margin: 0 auto; padding: 12px 10px 40px; }
   .dday-sel { font-size: 13px; }
   .timetable { width: 128px; }
   .grow .h { width: 22px; flex-basis: 22px; font-size: 14px; }
-  .lab { font-size: 10px; left: 1px; }
+  .grid { --hw: 22px; }
+  .lab { font-size: 10px; }
   .trow .sub { font-size: 15px; }
   .trow .task { font-size: 15px; }
   .c-st, .trow .st { width: 28px; }
